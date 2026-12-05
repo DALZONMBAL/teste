@@ -79,7 +79,7 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
   <h1>Le monde avance.<br><span>Votre argent aussi.</span></h1>
   <p>Parcourez une interface mobile dédiée aux devises, aux comptes et aux parcours TESTE.</p>
   <button class="primary-btn welcome-cta" id="getStarted">Commencer <span>→</span></button>
-  <div class="welcome-bottom"><span>Simple.</span><i></i><span>Clair.</span><i></i><span>Connecté.</span></div>
+  <div class="welcome-bottom"><span>Simple.</span><i></i><span>Clair.</span><i></i><span>Mobile.</span></div>
  </div>
 </div>
 <div class="app">
@@ -313,5 +313,35 @@ body.dark .preview-kicker{color:#b9ef9b}
 #cards .card-bottom{display:flex;justify-content:space-between;align-items:end;gap:12px}
 #cards .card-bottom strong{overflow-wrap:anywhere}
 </style>
-</body>
+
+<style id="teste-mobile-polish-v33">
+/* Finition tactile et lisibilité sur petits écrans Android */
+html{min-width:320px;scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body{overflow-x:hidden;-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility}
+button,.action,.operator-choice{touch-action:manipulation}
+button:disabled{opacity:.58;cursor:not-allowed}
+.field input,.field select{min-height:48px;font-size:16px}
+.primary-btn,.welcome-cta,.scan-trigger{min-height:48px}
+.bottom-nav{padding-bottom:calc(10px + env(safe-area-inset-bottom));min-height:68px}
+.bottom-nav .nav-item{min-height:48px;gap:4px}
+.screen.active{animation:teste-screen-in .22s ease-out both}
+@keyframes teste-screen-in{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.welcome-screen{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.panel,.transactions,.side-card,.profile-head,.history-month{min-width:0}
+img,svg,canvas{max-width:100%}
+@media(max-width:380px){
+ .welcome-content h1{font-size:clamp(31px,9vw,38px)}
+ .welcome-visual{height:168px}
+ .welcome-float{padding:9px 11px}
+ .top{gap:8px}
+ .brand{font-size:22px}
+ .top-right{gap:5px}
+ .avatar{width:36px;height:36px}
+ .bottom-nav .nav-item span{letter-spacing:-.2px}
+}
+@media(prefers-reduced-motion:reduce){
+ .screen.active{animation:none}
+}
+</style>
+\n</body>
 </html>
