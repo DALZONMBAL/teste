@@ -290,6 +290,14 @@ $('closeAuth')?.addEventListener('click',()=>{
   if(!currentUserId) welcomeScreen.style.display='flex';
 });
 
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&authScreen?.classList.contains('open')){
+    event.preventDefault();
+    $('closeAuth')?.click();
+    $('openAuth')?.focus();
+  }
+});
+
 try{
   if(window.supabase?.createClient){
     supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
