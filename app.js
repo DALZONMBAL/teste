@@ -278,15 +278,37 @@ function setAuthMode(mode){
   if(authMessage) authMessage.textContent=mode==='signup'?'Créez votre accès avec une adresse e-mail.':'Retrouvez votre espace TESTE.';
 }
 
+function showEmailConfirmation(email){
+  const form=$('authFormView');
+  const confirmation=$('emailConfirmationView');
+  if(form) form.hidden=true;
+  if(confirmation) confirmation.hidden=false;
+  setText('confirmationEmail',email);
+  authScreen.classList.add('open');
+  $('emailConfirmationBack')?.focus();
+}
+function resetEmailConfirmation(){
+  const form=$('authFormView');
+  const confirmation=$('emailConfirmationView');
+  if(form) form.hidden=false;
+  if(confirmation) confirmation.hidden=true;
+}
 function openAuth(mode='login'){
   welcomeScreen.style.display='none';
   authScreen.classList.add('open');
+  resetEmailConfirmation();
   setAuthMode(mode);
 }
+$('emailConfirmationBack')?.addEventListener('click',()=>{
+  resetEmailConfirmation();
+  setAuthMode('login');
+  $('localEmail')?.focus();
+});
 $('getStarted')?.addEventListener('click',()=>openAuth('login'));
 $('openAuth')?.addEventListener('click',()=>{if(currentUserId)showScreen('profile');else openAuth('login');});
 $('closeAuth')?.addEventListener('click',()=>{
   authScreen.classList.remove('open');
+  resetEmailConfirmation();
   if(!currentUserId) welcomeScreen.style.display='flex';
 });
 
@@ -397,8 +419,8 @@ authSubmit?.addEventListener('click',async()=>{
       });
       if(error) throw error;
       if(!data.session){
-        authMessage.textContent='Inscription enregistrée ! Vérifiez votre boîte de réception (et les courriers indésirables) pour confirmer votre adresse e-mail. Cliquez sur le lien reçu pour activer votre compte, puis revenez vous connecter.';
-        toast('Vérifiez votre boîte e-mail pour confirmer votre adresse.');
+        showEmailConfirmation(email);
+        toast('Vérifiez votre boîte e-mail.');
         return;
       }
       await supabaseClient.auth.signOut();
