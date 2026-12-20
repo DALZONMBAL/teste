@@ -63,7 +63,7 @@ document.querySelectorAll('[data-toast]').forEach(button=>{
 });
 
 const TESTE_USD_CDF_RATE=2850;
-const INITIAL_BALANCES={USD:1240.5,CDF:3534000};
+const INITIAL_BALANCES={USD:0,CDF:0};
 let hidden=false;
 let lastBalanceText='$ 0.00';
 let currentUserId=null;
