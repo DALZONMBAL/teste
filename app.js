@@ -380,10 +380,13 @@ $('googleAuth')?.addEventListener('click',async()=>{
   authMessage.textContent='Ouverture de Google…';
   try{
     const redirectTo=window.location.origin+window.location.pathname;
-    const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo}});
+    const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
     if(error) throw error;
   }catch(error){
-    authMessage.textContent='Connexion Google indisponible : '+(error.message||'vérifiez la configuration du fournisseur Google.');
+    const detail=String(error.message||'');
+    authMessage.textContent=/provider.*(disabled|not enabled|unsupported)|unsupported provider/i.test(detail)
+      ?'Google n’est pas encore activé dans Supabase. Le fournisseur Google doit être configuré dans les paramètres Auth avant de pouvoir se connecter.'
+      :'Connexion Google impossible : '+(detail||'vérifiez la configuration OAuth Google et les URL de redirection Supabase.');
     button.disabled=false;
   }
 });
@@ -399,14 +402,22 @@ authSubmit?.addEventListener('click',async()=>{
   authSubmit.disabled=true;
   try{
     if(authMode==='signup'){
-      const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name}}});
+      const redirectTo=window.location.origin+window.location.pathname;
+      const {data,error}=await supabaseClient.auth.signUp({
+        email,
+        password,
+        options:{data:{full_name:name},emailRedirectTo:redirectTo}
+      });
       if(error) throw error;
       if(!data.session){
-        authMessage.textContent='Compte créé. Vérifiez votre boîte e-mail pour confirmer l’inscription, puis connectez-vous.';
+        authMessage.textContent='Inscription enregistrée ! Vérifiez votre boîte de réception (et les courriers indésirables) pour confirmer votre adresse e-mail. Cliquez sur le lien reçu pour activer votre compte, puis revenez vous connecter.';
+        toast('Vérifiez votre boîte e-mail pour confirmer votre adresse.');
         return;
       }
-      await loadUserData(data.user);
-      toast('Bienvenue sur TESTE.');
+      await supabaseClient.auth.signOut();
+      currentUserId=null;
+      authMessage.textContent='Votre compte a été créé, mais la confirmation par e-mail n’est pas activée sur le projet. Activez « Confirm email » dans les paramètres Auth de Supabase pour rendre cette étape obligatoire.';
+      setAuthMode('login');
     }else{
       const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
       if(error) throw error;
