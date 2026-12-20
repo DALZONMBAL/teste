@@ -373,22 +373,9 @@ async function loadUserData(user){
 $('loginTab')?.addEventListener('click',()=>setAuthMode('login'));
 $('signupTab')?.addEventListener('click',()=>setAuthMode('signup'));
 
-$('googleAuth')?.addEventListener('click',async()=>{
-  const button=$('googleAuth');
-  if(!supabaseClient){authMessage.textContent='La connexion n’est pas disponible pour le moment.';return;}
-  button.disabled=true;
-  authMessage.textContent='Ouverture de Google…';
-  try{
-    const redirectTo=window.location.origin+window.location.pathname;
-    const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
-    if(error) throw error;
-  }catch(error){
-    const detail=String(error.message||'');
-    authMessage.textContent=/provider.*(disabled|not enabled|unsupported)|unsupported provider/i.test(detail)
-      ?'Google n’est pas encore activé dans Supabase. Le fournisseur Google doit être configuré dans les paramètres Auth avant de pouvoir se connecter.'
-      :'Connexion Google impossible : '+(detail||'vérifiez la configuration OAuth Google et les URL de redirection Supabase.');
-    button.disabled=false;
-  }
+$('googleAuth')?.addEventListener('click',()=>{
+  authMessage.textContent='La connexion avec Google est actuellement indisponible. Utilisez votre adresse e-mail pour créer un compte ou vous connecter.';
+  toast('Connexion Google actuellement indisponible.');
 });
 
 authSubmit?.addEventListener('click',async()=>{
