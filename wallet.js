@@ -217,6 +217,7 @@
     rate = Number(rateResult.data || 2850);
 
     setText('profileAccountLine', 'Compte TESTE · ' + formatAccount(profile.account_id));
+    await loadRewards().catch(error => { console.warn('TESTE rewards:', error); setText('rewardBalance','Indisponible — exécutez la migration SQL.'); });
     setReceiveAccount();
     setCard();
     renderBalances();
@@ -681,12 +682,82 @@
     $('cardQr')?.replaceChildren();
     mobileRequests = [];
     cardOrders = [];
+    setText('rewardBalance','—'); setText('referralStats','Connectez-vous pour afficher vos parrainages.');
+    if ($('rewardAdminPanel')) $('rewardAdminPanel').hidden = true;
     renderCardOrders();
     renderMobileRequests();
     if ($('mobileAdminPanel')) $('mobileAdminPanel').hidden = true;
   }
 
+  async function loadRewards() {
+    if (!currentUser || !client) return;
+    const referralCode = currentUser.user_metadata?.referral_code;
+    if (referralCode) {
+      const { error: referralError } = await client.rpc('teste_register_referral', { p_referral_code: referralCode });
+      if (referralError && !/déjà|already|self/i.test(referralError.message || '')) console.warn('TESTE referral:', referralError);
+    }
+    const [{ data: rewards, error: rewardError }, { data: referrals, error: referralListError }, { data: identity, error: identityError }] = await Promise.all([
+      client.from('teste_reward_ledger').select('id,amount_units,reason,status,created_at,reference').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(50),
+      client.from('teste_referrals').select('id,status,created_at').eq('referrer_id', currentUser.id).order('created_at', { ascending: false }).limit(100),
+      client.from('teste_identity_requests').select('id,document_type,status,created_at,reviewed_at').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(1)
+    ]);
+    if (rewardError) throw rewardError;
+    if (referralListError) throw referralListError;
+    if (identityError) throw identityError;
+    const total = (rewards || []).filter(x => x.status === 'credited').reduce((sum, x) => sum + Number(x.amount_units || 0), 0);
+    setText('rewardBalance', '$ ' + (total / 100).toFixed(2) + ' de bonus TESTE');
+    setText('referralStats', (referrals || []).filter(x => x.status === 'qualified').length + ' parrainage(s) confirmé(s).');
+    const link = profile?.account_id ? new URL(window.location.href) : null;
+    if (link) { link.search = ''; link.searchParams.set('ref', profile.account_id); setText('referralLink', link.href); }
+    const last = identity?.[0];
+    setText('identityStatus', last ? 'Statut : ' + ({pending:'en attente de vérification',approved:'certifié',rejected:'refusé'}[last.status] || last.status) + (last.status === 'approved' ? ' · Bonus promotionnel de 2 USD accordé.' : '') : 'Statut : non certifié.');
+    const history = $('rewardHistory');
+    if (history) {
+      history.replaceChildren();
+      if (!(rewards || []).length) history.textContent = 'Aucune récompense pour le moment.';
+      (rewards || []).forEach(item => {
+        const row = document.createElement('div'); row.className = 'activity-row';
+        const label = document.createElement('span'); label.textContent = ({referral:'Parrainage',referral_welcome:'Bonus de bienvenue parrainage',promo:'Code promotionnel',identity:'Certification du compte'}[item.reason] || item.reason) + ' · ' + item.status;
+        const amount = document.createElement('strong'); amount.textContent = '+ $ ' + (Number(item.amount_units)/100).toFixed(2);
+        row.append(label, amount); history.append(row);
+      });
+    }
+    const admin = isTesteAdmin();
+    if ($('rewardAdminPanel')) $('rewardAdminPanel').hidden = !admin;
+    if (admin) await loadIdentityAdminRequests();
+  }
+
+  async function loadIdentityAdminRequests() {
+    if (!isTesteAdmin()) return;
+    const root = $('identityAdminList'); if (!root) return;
+    const { data, error } = await client.from('teste_identity_requests').select('id,user_id,document_type,status,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(100);
+    if (error) { root.textContent = 'Impossible de charger les demandes : ' + error.message; return; }
+    root.replaceChildren();
+    (data || []).forEach(item => {
+      const row = document.createElement('article'); row.className='mobile-request';
+      const meta = document.createElement('div'); meta.className='mobile-request-meta';
+      meta.textContent = ({national_id:'Carte d’identité',voter_card:'Carte d’électeur',passport:'Passeport',driving_license:'Permis de conduire',other:'Autre document'}[item.document_type] || item.document_type) + ' · ' + new Date(item.created_at).toLocaleString('fr-FR') + ' · ' + item.user_id;
+      const actions = document.createElement('div'); actions.className='mobile-request-actions';
+      for (const [status,label] of [['approved','Approuver après vérification'],['rejected','Refuser']]) {
+        const btn=document.createElement('button'); btn.type='button'; btn.textContent=label;
+        btn.addEventListener('click',async()=>{btn.disabled=true;const {error:reviewError}=await client.rpc('teste_admin_review_identity',{p_request_id:item.id,p_decision:status});if(reviewError){toastMessage(reviewError.message);btn.disabled=false;return;}toastMessage('Décision enregistrée.');await loadRewards();});
+        actions.append(btn);
+      }
+      row.append(meta,actions);root.append(row);
+    });
+    if (!root.childElementCount) root.textContent='Aucune demande en attente.';
+  }
+
+  function bindRewardEvents() {
+    $('copyReferralLink')?.addEventListener('click', async()=>{const value=$('referralLink')?.value||'';if(!value||value.startsWith('Connectez')){toastMessage('Connectez-vous d’abord.');return;}try{await navigator.clipboard.writeText(value);toastMessage('Lien de parrainage copié.');}catch(e){toastMessage('Copiez le lien affiché.');}});
+    $('shareReferralLink')?.addEventListener('click', async()=>{const value=$('referralLink')?.value||'';if(!value||value.startsWith('Connectez')){toastMessage('Connectez-vous d’abord.');return;}const shareData={title:'Rejoignez TESTE',text:'Découvrez TESTE avec mon lien personnel :',url:value};try{if(navigator.share)await navigator.share(shareData);else{await navigator.clipboard.writeText(value);toastMessage('Lien copié pour le partager.');}}catch(e){if(e.name!=='AbortError')toastMessage('Partage indisponible sur cet appareil.');}});
+    $('redeemPromoBtn')?.addEventListener('click',async()=>{if(!currentUser){toastMessage('Connectez-vous.');return;}const code=String($('promoCodeInput')?.value||'').trim().toUpperCase();const message=$('promoMessage');if(!code){message.textContent='Saisissez un code.';return;}const {data,error}=await client.rpc('teste_redeem_promo',{p_code:code});message.textContent=error?error.message:'Code accepté : bonus promotionnel ajouté.';if(!error){$('promoCodeInput').value='';await loadRewards();}});
+    $('identityRequestBtn')?.addEventListener('click',async()=>{if(!currentUser){toastMessage('Connectez-vous.');return;}const documentType=$('identityDocumentType')?.value;const button=$('identityRequestBtn');button.disabled=true;const {error}=await client.rpc('teste_submit_identity_request',{p_document_type:documentType});setText('identityStatus',error?error.message:'Demande envoyée. Le Super Admin doit vérifier votre identité via le canal sécurisé officiel.');button.disabled=false;if(!error)await loadRewards();});
+    $('createPromoBtn')?.addEventListener('click',async()=>{if(!isTesteAdmin())return;const code=String($('adminPromoCode')?.value||'').trim().toUpperCase();const limit=Number($('adminPromoLimit')?.value||0);const {error}=await client.rpc('teste_admin_create_promo',{p_code:code,p_max_redemptions:limit});setText('adminPromoMessage',error?error.message:'Code promotionnel créé. Bonus par utilisation : 1 USD promotionnel.');if(!error)$('adminPromoCode').value='';});
+  }
+
   function bindEvents() {
+    bindRewardEvents();
     $('sendTransferBtn')?.addEventListener('click', handleSend, true);
     $('mobileRequestBtn')?.addEventListener('click', createMobileRequest);
     $('refreshMobileRequests')?.addEventListener('click', () => loadMobileRequests().catch(error => toastMessage(error.message || 'Actualisation impossible.')));
@@ -778,6 +849,8 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_cards' }, () => {
           if (currentUser) loadWallet().catch(() => {});
         })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_reward_ledger' }, () => { if (currentUser) loadRewards().catch(() => {}); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_identity_requests' }, () => { if (currentUser) loadRewards().catch(() => {}); })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'teste_card_orders' }, payload => {
           if (!currentUser) return;
           if (isTesteAdmin()) toastMessage('Nouvelle commande de carte physique reçue.');
