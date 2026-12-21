@@ -221,7 +221,7 @@
     window.TESTE_CURRENT_ACCOUNT_CERTIFIED = certified;
   }
   const badgeStyle = document.createElement('style');
-  badgeStyle.textContent = '.teste-verified-badge{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:19px;height:19px;margin-left:6px;color:#38bdf8;flex:0 0 auto;filter:drop-shadow(0 0 3px rgba(56,189,248,.55))}.teste-verified-badge svg{display:block;width:100%;height:100%;fill:currentColor}';
+  badgeStyle.textContent = '.teste-verified-badge{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:19px;height:19px;margin-left:6px;color:#168BFF;flex:0 0 auto;filter:drop-shadow(0 0 4px rgba(22,139,255,.75))}.teste-verified-badge svg{display:block;width:100%;height:100%;fill:currentColor}';
   document.head.append(badgeStyle);
 
   async function loadWallet() {
