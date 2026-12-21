@@ -330,6 +330,7 @@ try{
 }catch(error){
   authMessage.textContent='Impossible d’initialiser la connexion TESTE.';
 }
+window.TESTE_SUPABASE_CLIENT=supabaseClient;
 
 async function displayProfilePhoto(path){
   const img=$('profilePhoto');
