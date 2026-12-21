@@ -309,10 +309,10 @@
     const phone = String($('mobilePhone')?.value || '').trim();
     const amount = Number($('mobileAmount')?.value || 0);
     const currency = $('mobileCurrency')?.value || 'USD';
-    const normalizedPhone = phone.replace(/[\\s().-]/g,'');
+    const normalizedPhone = phone.replace(/[\s().-]/g,'');
     if (!currentUser) { toastMessage('Connectez-vous pour continuer.'); return; }
     if (!Object.hasOwn(mobileOperatorNames,operator)) { toastMessage('Choisissez un opérateur valide.'); return; }
-    if (!/^\\+?[0-9]{9,15}$/.test(normalizedPhone)) { toastMessage('Vérifiez le numéro du portefeuille mobile.'); $('mobilePhone')?.focus(); return; }
+    if (!/^\+?[0-9]{9,15}$/.test(normalizedPhone)) { toastMessage('Vérifiez le numéro du portefeuille mobile.'); $('mobilePhone')?.focus(); return; }
     if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) { toastMessage('Saisissez un montant valide.'); $('mobileAmount')?.focus(); return; }
     if (currency === 'USD' && Math.round(amount*100) <= 0) { toastMessage('Montant invalide.'); return; }
     if (button) button.disabled = true;
