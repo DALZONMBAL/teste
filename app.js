@@ -68,7 +68,6 @@ let hidden=false;
 let lastBalanceText='$ 0.00';
 let currentUserId=null;
 let currentProfile=null;
-let profilePhotoData=null;
 let supabaseClient=null;
 
 function money(value,currency){
@@ -457,7 +456,6 @@ supabaseClient?.auth.onAuthStateChange((event,session)=>{
     currentUserId=null;
     currentProfile=null;
     if($('openAuth')) $('openAuth').textContent='Connexion';
-    profilePhotoData=null;
     displayProfilePhoto(null);
     welcomeScreen.style.display='flex';
     authScreen.classList.remove('open');
