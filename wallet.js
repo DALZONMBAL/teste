@@ -15,6 +15,7 @@
   let cardStatus = 'active';
   let recipientMatch = null;
   let pendingIdempotencyKey = null;
+  let pendingMobileIdempotencyKey = null;
   let scanner = null;
   let hiddenBalance = false;
   let channel = null;
@@ -223,12 +224,181 @@
     setCard();
     renderBalances();
     renderHistory();
+    await loadMobileRequests().catch(error => {
+      console.warn('TESTE Mobile Money requests:', error);
+      const list = $('mobileRequestList');
+      if (list) list.textContent = 'Le service de demandes sera disponible après activation de la migration Supabase dédiée.';
+      if ($('mobileAdminPanel')) $('mobileAdminPanel').hidden = true;
+    });
     const name = profile.full_name || currentUser.user_metadata?.full_name || 'Utilisateur TESTE';
     const sendAccount = $('sendRecipientAccount');
     if (sendAccount) sendAccount.setAttribute('aria-label', 'Numéro de compte TESTE du bénéficiaire');
     const accountLabel = $('accounts')?.querySelector('.page-head p');
     if (accountLabel) accountLabel.textContent = 'Votre numéro personnel : ' + formatAccount(profile.account_id) + '. Soldes disponibles en USD et CDF.';
     setText('receiveOwnerName', name);
+  }
+
+
+  let mobileRequests = [];
+  const mobileOperatorNames = { mpesa:'M-Pesa', airtel:'Airtel Money', orange:'Orange Money', afrimoney:'Afrimoney' };
+  const mobileStatusLabels = { pending:'Demande reçue', processing:'En traitement', completed:'Transfert confirmé', rejected:'Refusée · montant restitué', cancelled:'Annulée · montant restitué' };
+  const isTesteAdmin = () => currentUser?.app_metadata?.role === 'super_admin';
+
+  function renderMobileRequests() {
+    const root = $('mobileRequestList');
+    if (!root) return;
+    root.replaceChildren();
+    if (!mobileRequests.length) {
+      const empty = document.createElement('p');
+      empty.className = 'form-note';
+      empty.textContent = 'Aucune demande de transfert pour le moment.';
+      root.append(empty);
+      return;
+    }
+    mobileRequests.forEach(item => {
+      const row = document.createElement('article');
+      row.className = 'mobile-request';
+      const top = document.createElement('div');
+      top.className = 'mobile-request-top';
+      const title = document.createElement('strong');
+      title.textContent = mobileOperatorNames[item.operator] || item.operator;
+      const status = document.createElement('span');
+      status.className = 'mobile-status ' + item.status;
+      status.textContent = mobileStatusLabels[item.status] || item.status;
+      top.append(title,status);
+      const meta = document.createElement('div');
+      meta.className = 'mobile-request-meta';
+      const amount = money(item.amount_minor,item.currency);
+      meta.textContent = amount + ' · ' + item.phone_number + ' · ' + new Date(item.created_at).toLocaleString('fr-FR');
+      row.append(top,meta);
+      if (item.external_reference) {
+        const ref = document.createElement('div');
+        ref.className = 'mobile-request-meta';
+        ref.textContent = 'Référence : ' + item.external_reference;
+        row.append(ref);
+      }
+      if (item.status === 'pending') {
+        const actions = document.createElement('div');
+        actions.className = 'mobile-request-actions';
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.textContent = 'Annuler la demande';
+        cancel.addEventListener('click',() => cancelMobileRequest(item.id));
+        actions.append(cancel);
+        row.append(actions);
+      }
+      root.append(row);
+    });
+  }
+
+  async function loadMobileRequests() {
+    if (!client || !currentUser) return;
+    const { data, error } = await client.from('teste_mobile_requests')
+      .select('id,operator,phone_number,currency,amount_minor,status,external_reference,created_at')
+      .eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(40);
+    if (error) throw error;
+    mobileRequests = data || [];
+    renderMobileRequests();
+    const adminPanel = $('mobileAdminPanel');
+    if (adminPanel) adminPanel.hidden = !isTesteAdmin();
+    if (isTesteAdmin()) await loadMobileAdminRequests();
+  }
+
+  async function createMobileRequest() {
+    const button = $('mobileRequestBtn');
+    const operator = $('mobileOperator')?.value;
+    const phone = String($('mobilePhone')?.value || '').trim();
+    const amount = Number($('mobileAmount')?.value || 0);
+    const currency = $('mobileCurrency')?.value || 'USD';
+    const normalizedPhone = phone.replace(/[\s().-]/g,'');
+    if (!currentUser) { toastMessage('Connectez-vous pour continuer.'); return; }
+    if (!Object.hasOwn(mobileOperatorNames,operator)) { toastMessage('Choisissez un opérateur valide.'); return; }
+    if (!/^\+?[0-9]{9,15}$/.test(normalizedPhone)) { toastMessage('Vérifiez le numéro du portefeuille mobile.'); $('mobilePhone')?.focus(); return; }
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) { toastMessage('Saisissez un montant valide.'); $('mobileAmount')?.focus(); return; }
+    if (currency === 'USD' && Math.round(amount*100) <= 0) { toastMessage('Montant invalide.'); return; }
+    if (button) button.disabled = true;
+    try {
+      const { data, error } = await client.rpc('teste_mobile_request_create',{
+        p_operator:operator,p_phone_number:normalizedPhone,p_amount:amount,p_currency:currency,
+        p_idempotency_key:(pendingMobileIdempotencyKey || (pendingMobileIdempotencyKey = makeIdempotencyKey()))
+      });
+      if (error) throw error;
+      pendingMobileIdempotencyKey = null;
+      $('mobileAmount').value = '';
+      $('mobilePhone').value = '';
+      await loadWallet();
+      await loadMobileRequests();
+      toastMessage('Demande reçue. Montant réservé : ' + money(data.amount_minor,currency) + '.');
+    } catch (error) {
+      toastMessage(error.message || 'Impossible d’enregistrer la demande.');
+    } finally { if (button) button.disabled = false; }
+  }
+
+  async function cancelMobileRequest(id) {
+    try {
+      const { error } = await client.rpc('teste_mobile_request_cancel',{p_request_id:id});
+      if (error) throw error;
+      await loadWallet();
+      await loadMobileRequests();
+      toastMessage('Demande annulée. Le montant a été restitué.');
+    } catch (error) { toastMessage(error.message || 'Annulation impossible.'); }
+  }
+
+  async function loadMobileAdminRequests() {
+    if (!isTesteAdmin()) return;
+    const root = $('mobileAdminList');
+    if (!root) return;
+    const { data, error } = await client.rpc('teste_mobile_admin_list');
+    if (error) { root.textContent = 'Impossible de charger les demandes administratives.'; return; }
+    root.replaceChildren();
+    (data || []).forEach(item => {
+      const row = document.createElement('article');
+      row.className = 'mobile-request';
+      const title = document.createElement('strong');
+      title.textContent = (mobileOperatorNames[item.operator] || item.operator) + ' · ' + money(item.amount_minor,item.currency);
+      const meta = document.createElement('div');
+      meta.className = 'mobile-request-meta';
+      meta.textContent = item.phone_number + ' · ' + (item.full_name || 'Client TESTE') + ' · ' + (mobileStatusLabels[item.status] || item.status);
+      row.append(title,meta);
+      const actions = document.createElement('div');
+      actions.className = 'mobile-request-actions';
+      if (item.status === 'pending') {
+        const process = document.createElement('button');
+        process.className = 'primary'; process.type = 'button'; process.textContent = 'Prendre en charge';
+        process.addEventListener('click',() => updateMobileRequest(item.id,'processing',''));
+        actions.append(process);
+      }
+      if (item.status === 'processing') {
+        const complete = document.createElement('button');
+        complete.className = 'primary'; complete.type = 'button'; complete.textContent = 'Confirmer le transfert';
+        complete.addEventListener('click',() => {
+          const ref = window.prompt('Référence de la transaction opérateur :');
+          if (ref && ref.trim()) updateMobileRequest(item.id,'completed',ref.trim());
+        });
+        actions.append(complete);
+      }
+      if (['pending','processing'].includes(item.status)) {
+        const reject = document.createElement('button');
+        reject.type = 'button'; reject.textContent = 'Refuser et restituer';
+        reject.addEventListener('click',() => updateMobileRequest(item.id,'rejected',''));
+        actions.append(reject);
+      }
+      if (actions.childElementCount) row.append(actions);
+      root.append(row);
+    });
+    if (!root.childElementCount) root.textContent = 'Aucune demande à traiter.';
+  }
+
+  async function updateMobileRequest(id,status,reference) {
+    try {
+      const { error } = await client.rpc('teste_mobile_admin_update',{
+        p_request_id:id,p_status:status,p_external_reference:reference || null
+      });
+      if (error) throw error;
+      await loadWallet();
+      await loadMobileRequests();
+      toastMessage(status === 'completed' ? 'Transfert confirmé.' : status === 'rejected' ? 'Demande refusée et montant restitué.' : 'Demande prise en charge.');
+    } catch (error) { toastMessage(error.message || 'Mise à jour impossible.'); }
   }
 
   async function lookupRecipient() {
@@ -385,6 +555,7 @@
     transfers = [];
     recipientMatch = null;
     pendingIdempotencyKey = null;
+    pendingMobileIdempotencyKey = null;
     renderBalances();
     renderHistory();
     setText('profileAccountLine', 'Espace personnel');
@@ -395,10 +566,15 @@
     if (receive) receive.textContent = 'Connectez-vous';
     $('receiveQr')?.replaceChildren();
     $('cardQr')?.replaceChildren();
+    mobileRequests = [];
+    renderMobileRequests();
+    if ($('mobileAdminPanel')) $('mobileAdminPanel').hidden = true;
   }
 
   function bindEvents() {
     $('sendTransferBtn')?.addEventListener('click', handleSend, true);
+    $('mobileRequestBtn')?.addEventListener('click', createMobileRequest);
+    $('refreshMobileRequests')?.addEventListener('click', () => loadMobileRequests().catch(error => toastMessage(error.message || 'Actualisation impossible.')));
     $('copyReceiveId')?.addEventListener('click', async event => {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -476,6 +652,9 @@
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_transfers' }, () => {
           if (currentUser) loadWallet().catch(() => {});
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_mobile_requests' }, () => {
+          if (currentUser) loadMobileRequests().catch(() => {});
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_cards' }, () => {
           if (currentUser) loadWallet().catch(() => {});
