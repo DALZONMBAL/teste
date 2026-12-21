@@ -451,7 +451,7 @@ authSubmit?.addEventListener('click',async()=>{
       const {data,error}=await supabaseClient.auth.signUp({
         email,
         password,
-        options:{data:{full_name:name},emailRedirectTo:redirectTo}
+        options:{data:{full_name:name,referral_code:new URLSearchParams(window.location.search).get('ref')||null},emailRedirectTo:redirectTo}
       });
       if(error) throw error;
       if(!data.session){
