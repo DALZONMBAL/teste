@@ -289,6 +289,42 @@
     });
   }
 
+  async function loadCardOrderAdminRequests() {
+    const root = $('cardOrderAdminList');
+    const panel = $('cardOrderAdminPanel');
+    if (panel) panel.hidden = !isTesteAdmin();
+    if (!isTesteAdmin() || !root) return;
+    const { data, error } = await client.from('teste_card_orders')
+      .select('id,user_id,full_name,account_id,status,created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) {
+      root.textContent = 'Impossible de charger les commandes. Vérifiez la migration Supabase.';
+      console.error('TESTE admin card orders:', error);
+      return;
+    }
+    root.replaceChildren();
+    (data || []).forEach(order => {
+      const row = document.createElement('article');
+      row.className = 'mobile-request';
+      const top = document.createElement('div');
+      top.className = 'mobile-request-top';
+      const name = document.createElement('strong');
+      name.textContent = order.full_name || 'Client TESTE';
+      const status = document.createElement('span');
+      status.className = 'card-order-status';
+      status.textContent = cardOrderLabels[order.status] || order.status;
+      top.append(name, status);
+      const meta = document.createElement('div');
+      meta.className = 'mobile-request-meta';
+      meta.textContent = 'Compte ' + formatAccount(order.account_id) + ' · ' +
+        new Date(order.created_at).toLocaleString('fr-FR') + ' · Réf. ' + order.id.slice(0,8).toUpperCase();
+      row.append(top, meta);
+      root.append(row);
+    });
+    if (!root.childElementCount) root.textContent = 'Aucune commande reçue pour le moment.';
+  }
+
   async function loadPhysicalCardOrders() {
     if (!client || !currentUser) return;
     const { data, error } = await client.from('teste_card_orders')
@@ -299,6 +335,7 @@
     if (error) throw error;
     cardOrders = data || [];
     renderCardOrders();
+    await loadCardOrderAdminRequests();
   }
 
   async function createPhysicalCardOrder() {
@@ -684,6 +721,7 @@
     $('startAccountScan')?.addEventListener('click', startScanner);
     $('stopAccountScan')?.addEventListener('click', stopScanner);
     $('orderPhysicalCardBtn')?.addEventListener('click', createPhysicalCardOrder);
+    $('refreshCardOrderAdmin')?.addEventListener('click', () => loadCardOrderAdminRequests().then(() => toastMessage('Liste des commandes actualisée.')).catch(error => toastMessage(error.message || 'Actualisation impossible.')));
     document.addEventListener('click', event => {
       const go = event.target instanceof Element ? event.target.closest('[data-go]') : null;
       if (go && go.dataset.go !== 'send') stopScanner();
@@ -734,6 +772,12 @@
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_cards' }, () => {
           if (currentUser) loadWallet().catch(() => {});
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'teste_card_orders' }, payload => {
+          if (!currentUser) return;
+          if (isTesteAdmin()) toastMessage('Nouvelle commande de carte physique reçue.');
+          loadCardOrderAdminRequests().catch(() => {});
+          if (payload.new?.user_id === currentUser.id) loadPhysicalCardOrders().catch(() => {});
         })
         .subscribe();
     }
