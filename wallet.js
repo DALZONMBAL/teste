@@ -721,6 +721,7 @@
     $('startAccountScan')?.addEventListener('click', startScanner);
     $('stopAccountScan')?.addEventListener('click', stopScanner);
     $('orderPhysicalCardBtn')?.addEventListener('click', createPhysicalCardOrder);
+    $('refreshCardOrderAdmin')?.addEventListener('click', () => loadCardOrderAdminRequests().then(() => toastMessage('Liste des commandes actualisée.')).catch(error => toastMessage(error.message || 'Actualisation impossible.')));
     document.addEventListener('click', event => {
       const go = event.target instanceof Element ? event.target.closest('[data-go]') : null;
       if (go && go.dataset.go !== 'send') stopScanner();
