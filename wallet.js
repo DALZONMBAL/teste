@@ -730,7 +730,7 @@
   async function loadIdentityAdminRequests() {
     if (!isTesteAdmin()) return;
     const root = $('identityAdminList'); if (!root) return;
-    const { data, error } = await client.from('teste_identity_requests').select('id,user_id,document_type,status,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(100);
+    const { data, error } = await client.from('teste_identity_requests').select('id,user_id,document_type,status,created_at,photo_path').eq('status','pending').order('created_at',{ascending:true}).limit(100);
     if (error) { root.textContent = 'Impossible de charger les demandes : ' + error.message; return; }
     root.replaceChildren();
     (data || []).forEach(item => {
@@ -738,6 +738,29 @@
       const meta = document.createElement('div'); meta.className='mobile-request-meta';
       meta.textContent = ({national_id:'Carte d’identité',voter_card:'Carte d’électeur',passport:'Passeport',driving_license:'Permis de conduire',other:'Autre document'}[item.document_type] || item.document_type) + ' · ' + new Date(item.created_at).toLocaleString('fr-FR') + ' · ' + item.user_id;
       const actions = document.createElement('div'); actions.className='mobile-request-actions';
+      if (item.photo_path) {
+        const photoBtn = document.createElement('button');
+        photoBtn.type = 'button';
+        photoBtn.textContent = 'Consulter la pièce jointe';
+        photoBtn.addEventListener('click', async () => {
+          photoBtn.disabled = true;
+          try {
+            const { data, error } = await client.storage.from('teste-identity-documents').download(item.photo_path);
+            if (error) throw error;
+            const objectUrl = URL.createObjectURL(data);
+            const opened = window.open(objectUrl, '_blank', 'noopener');
+            if (!opened) toastMessage('Autorisez l’ouverture d’un nouvel onglet pour consulter le document.');
+            window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+          } catch (error) {
+            toastMessage(error.message || 'Impossible de consulter la pièce jointe.');
+          } finally { photoBtn.disabled = false; }
+        });
+        actions.append(photoBtn);
+      } else {
+        const noPhoto = document.createElement('small');
+        noPhoto.textContent = 'Aucune photo jointe';
+        actions.append(noPhoto);
+      }
       for (const [status,label] of [['approved','Approuver après vérification'],['rejected','Refuser']]) {
         const btn=document.createElement('button'); btn.type='button'; btn.textContent=label;
         btn.addEventListener('click',async()=>{btn.disabled=true;const {error:reviewError}=await client.rpc('teste_admin_review_identity',{p_request_id:item.id,p_decision:status});if(reviewError){toastMessage(reviewError.message);btn.disabled=false;return;}toastMessage('Décision enregistrée.');await loadRewards();});
@@ -752,7 +775,37 @@
     $('copyReferralLink')?.addEventListener('click', async()=>{const value=$('referralLink')?.value||'';if(!value||value.startsWith('Connectez')){toastMessage('Connectez-vous d’abord.');return;}try{await navigator.clipboard.writeText(value);toastMessage('Lien de parrainage copié.');}catch(e){toastMessage('Copiez le lien affiché.');}});
     $('shareReferralLink')?.addEventListener('click', async()=>{const value=$('referralLink')?.value||'';if(!value||value.startsWith('Connectez')){toastMessage('Connectez-vous d’abord.');return;}const shareData={title:'Rejoignez TESTE',text:'Découvrez TESTE avec mon lien personnel :',url:value};try{if(navigator.share)await navigator.share(shareData);else{await navigator.clipboard.writeText(value);toastMessage('Lien copié pour le partager.');}}catch(e){if(e.name!=='AbortError')toastMessage('Partage indisponible sur cet appareil.');}});
     $('redeemPromoBtn')?.addEventListener('click',async()=>{if(!currentUser){toastMessage('Connectez-vous.');return;}const code=String($('promoCodeInput')?.value||'').trim().toUpperCase();const message=$('promoMessage');if(!code){message.textContent='Saisissez un code.';return;}const {data,error}=await client.rpc('teste_redeem_promo',{p_code:code});message.textContent=error?error.message:'Code accepté : bonus promotionnel ajouté.';if(!error){$('promoCodeInput').value='';await loadRewards();}});
-    $('identityRequestBtn')?.addEventListener('click',async()=>{if(!currentUser){toastMessage('Connectez-vous.');return;}const documentType=$('identityDocumentType')?.value;const button=$('identityRequestBtn');button.disabled=true;const {error}=await client.rpc('teste_submit_identity_request',{p_document_type:documentType});setText('identityStatus',error?error.message:'Demande envoyée. Le Super Admin doit vérifier votre identité via le canal sécurisé officiel.');button.disabled=false;if(!error)await loadRewards();});
+    $('identityRequestBtn')?.addEventListener('click',async()=>{
+      if(!currentUser){toastMessage('Connectez-vous.');return;}
+      const documentType=$('identityDocumentType')?.value;
+      const button=$('identityRequestBtn');
+      const fileInput=$('identityDocumentPhoto');
+      const mayUploadPhoto=currentUser.app_metadata?.identity_upload_eligible===true || currentUser.app_metadata?.identity_upload_eligible==='true';
+      const file=fileInput?.files?.[0]||null;
+      if(mayUploadPhoto && !file){setText('identityStatus','Ajoutez la photo demandée avant de soumettre votre dossier.');fileInput?.focus();return;}
+      if(file && !mayUploadPhoto){setText('identityStatus','Le dépôt de pièces d’identité est réservé aux comptes adultes autorisés. Vous pouvez soumettre une demande sans document.');return;}
+      if(file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5*1024*1024)){setText('identityStatus','Image non valide : JPG, PNG ou WebP, 5 Mo maximum.');return;}
+      button.disabled=true;
+      try {
+        const {data:requestId,error}=await client.rpc('teste_submit_identity_request',{p_document_type:documentType});
+        if(error) throw error;
+        if(file){
+          const extension=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
+          const path=currentUser.id+'/'+requestId+'/document.'+extension;
+          const {error:uploadError}=await client.storage.from('teste-identity-documents').upload(path,file,{contentType:file.type,upsert:false});
+          if(uploadError) throw uploadError;
+          const {error:attachError}=await client.rpc('teste_attach_identity_photo',{p_request_id:requestId,p_extension:extension});
+          if(attachError) throw attachError;
+          setText('identityStatus','Demande envoyée avec pièce jointe privée. Le Super Admin pourra la consulter.');
+        } else {
+          setText('identityStatus','Demande envoyée sans pièce jointe. Le Super Admin pourra examiner votre demande par le canal de vérification prévu.');
+        }
+        if(fileInput) fileInput.value='';
+        await loadRewards();
+      } catch(error) {
+        setText('identityStatus',error.message||'Impossible d’envoyer la demande.');
+      } finally {button.disabled=false;}
+    });
     $('createPromoBtn')?.addEventListener('click',async()=>{if(!isTesteAdmin())return;const code=String($('adminPromoCode')?.value||'').trim().toUpperCase();const limit=Number($('adminPromoLimit')?.value||0);const {error}=await client.rpc('teste_admin_create_promo',{p_code:code,p_max_redemptions:limit});setText('adminPromoMessage',error?error.message:'Code promotionnel créé. Bonus par utilisation : 1 USD promotionnel.');if(!error)$('adminPromoCode').value='';});
   }
 
