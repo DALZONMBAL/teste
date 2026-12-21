@@ -448,6 +448,16 @@ img,svg,canvas{max-width:100%}
 @media(prefers-reduced-motion:reduce){
  .screen.active{animation:none}
 }
+/* Navigation mobile : supprimer le grand espace avant le titre et le bouton retour. */
+<style id="teste-screen-top-spacing-fix">
+.screen .page-head{padding-top:8px!important;padding-bottom:16px!important}
+.screen .page-head .back-link{display:inline-flex;align-items:center;min-height:34px;margin:0 0 5px!important;padding:4px 0!important}
+.screen .page-head h1{margin-top:4px!important}
+@media(max-width:760px){
+  .screen .page-head{padding-top:5px!important;padding-bottom:14px!important}
+  .screen .page-head .back-link{min-height:32px;margin-bottom:3px!important}
+}
+</style>
 </style>
 <script>
 if('serviceWorker' in navigator){
