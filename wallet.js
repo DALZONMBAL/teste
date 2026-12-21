@@ -422,7 +422,7 @@
     if (!mobileRequests.length) {
       const empty = document.createElement('p');
       empty.className = 'form-note';
-      empty.textContent = 'Aucune demande de transfert pour le moment.';
+      empty.textContent = 'Aucune demande de retrait pour le moment.';
       root.append(empty);
       return;
     }
@@ -499,7 +499,7 @@
       $('mobilePhone').value = '';
       await loadWallet();
       await loadMobileRequests();
-      toastMessage('Demande reçue. Montant réservé : ' + money(data.amount_minor,currency) + '.');
+      toastMessage('Demande de retrait reçue. Montant de démonstration réservé : ' + money(data.amount_minor,currency) + '.');
     } catch (error) {
       toastMessage(error.message || 'Impossible d’enregistrer la demande.');
     } finally { if (button) button.disabled = false; }
@@ -511,7 +511,7 @@
       if (error) throw error;
       await loadWallet();
       await loadMobileRequests();
-      toastMessage('Demande annulée. Le montant a été restitué.');
+      toastMessage('Demande de retrait annulée. Le montant de démonstration a été restitué.');
     } catch (error) { toastMessage(error.message || 'Annulation impossible.'); }
   }
 
@@ -568,7 +568,7 @@
       if (error) throw error;
       await loadWallet();
       await loadMobileRequests();
-      toastMessage(status === 'completed' ? 'Transfert confirmé.' : status === 'rejected' ? 'Demande refusée et montant restitué.' : 'Demande prise en charge.');
+      toastMessage(status === 'completed' ? 'Retrait confirmé dans la démonstration.' : status === 'rejected' ? 'Demande refusée et montant restitué.' : 'Demande de retrait prise en charge.');
     } catch (error) { toastMessage(error.message || 'Mise à jour impossible.'); }
   }
 
