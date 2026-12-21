@@ -338,30 +338,57 @@ async function displayProfilePhoto(path){
   if(!path||!supabaseClient){
     img.removeAttribute('src');
     img.hidden=true;
-    if(initials) initials.hidden=false;
+    img.style.display='none';
+    if(initials){initials.hidden=false;initials.style.display='';}
     const label=initials?.textContent||'T';
-    document.querySelectorAll('.avatar').forEach(el=>el.textContent=label);
+    document.querySelectorAll('.avatar').forEach(el=>{
+      el.replaceChildren(document.createTextNode(label));
+    });
     return;
   }
   const {data,error}=await supabaseClient.storage.from('profile-photos').createSignedUrl(path,3600);
-  if(error) throw error;
+  if(error||!data?.signedUrl) throw error||new Error('Lien de photo indisponible.');
   const safeUrl=new URL(data.signedUrl);
   if(safeUrl.origin!==SUPABASE_URL||!safeUrl.pathname.includes('/storage/v1/object/sign/profile-photos/')){
     throw new Error('Adresse de photo non autorisée.');
   }
+  img.onerror=()=>{
+    img.onerror=null;
+    img.removeAttribute('src');
+    img.hidden=true;
+    img.style.display='none';
+    if(initials){initials.hidden=false;initials.style.display='';}
+    document.querySelectorAll('.avatar').forEach(el=>el.replaceChildren(document.createTextNode(initials?.textContent||'T')));
+  };
+  img.onload=()=>{img.hidden=false;img.style.display='block';};
   img.src=safeUrl.href;
   img.hidden=false;
-  if(initials) initials.hidden=true;
+  img.style.cssText+=';display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;';
+  if(initials){initials.hidden=true;initials.style.display='none';}
   document.querySelectorAll('.avatar').forEach(el=>{
     const avatarImage=document.createElement('img');
     avatarImage.alt='';
     avatarImage.src=safeUrl.href;
-    avatarImage.style.width='100%';
-    avatarImage.style.height='100%';
-    avatarImage.style.objectFit='cover';
-    avatarImage.style.borderRadius='50%';
+    avatarImage.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;';
+    avatarImage.onerror=()=>{el.replaceChildren(document.createTextNode(initials?.textContent||'T'));};
     el.replaceChildren(avatarImage);
   });
+}
+
+async function resolveProfilePhotoPath(user,path){
+  if(!user?.id||!supabaseClient) return null;
+  if(path) return path;
+  for(const extension of ['jpg','png','webp']){
+    const candidate=user.id+'/avatar.'+extension;
+    try{
+      const {data,error}=await supabaseClient.storage.from('profile-photos').createSignedUrl(candidate,60);
+      if(!error&&data?.signedUrl){
+        try{await supabaseClient.auth.updateUser({data:{avatar_path:candidate}});}catch(saveError){console.warn('Impossible de mémoriser le chemin de la photo:',saveError);}
+        return candidate;
+      }
+    }catch(error){/* Aucun fichier avec cette extension. */}
+  }
+  return null;
 }
 
 async function loadUserData(user){
@@ -373,7 +400,7 @@ async function loadUserData(user){
   currentUserId=user.id;
   const metadata=user.user_metadata||{};
   const name=metadata.full_name||metadata.name||(user.email?user.email.split('@')[0]:'Utilisateur TESTE');
-  currentProfile={full_name:name,avatar_path:metadata.avatar_path||null};
+  currentProfile={full_name:name,avatar_path:await resolveProfilePhotoPath(user,metadata.avatar_path||null)};
   const initials=initialsFor(name);
   setText('profileDisplayName',name);
   setText('profileInitials',initials);
