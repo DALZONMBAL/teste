@@ -15,6 +15,7 @@
   let cardStatus = 'active';
   let recipientMatch = null;
   let pendingIdempotencyKey = null;
+  let pendingMobileIdempotencyKey = null;
   let scanner = null;
   let hiddenBalance = false;
   let channel = null;
@@ -319,9 +320,10 @@
     try {
       const { data, error } = await client.rpc('teste_mobile_request_create',{
         p_operator:operator,p_phone_number:normalizedPhone,p_amount:amount,p_currency:currency,
-        p_idempotency_key:makeIdempotencyKey()
+        p_idempotency_key:(pendingMobileIdempotencyKey || (pendingMobileIdempotencyKey = makeIdempotencyKey()))
       });
       if (error) throw error;
+      pendingMobileIdempotencyKey = null;
       $('mobileAmount').value = '';
       $('mobilePhone').value = '';
       await loadWallet();
@@ -553,6 +555,7 @@
     transfers = [];
     recipientMatch = null;
     pendingIdempotencyKey = null;
+    pendingMobileIdempotencyKey = null;
     renderBalances();
     renderHistory();
     setText('profileAccountLine', 'Espace personnel');
