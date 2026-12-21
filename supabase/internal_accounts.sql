@@ -261,7 +261,223 @@ begin
   if p_amount is null or p_amount<=0 or p_amount>1000000 then
     raise exception 'Montant invalide ou supérieur à la limite autorisée.';
   end if;
-  if v_recipient_account !~ '^[0-9]{8}$' then
+  if v_requested_account !~ '^[0-9]{8}
+    raise exception 'Saisissez un numéro de compte TESTE à 8 chiffres.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_sender::text || p_idempotency_key::text,0));
+  select * into v_existing
+  from public.teste_transfers
+  where sender_id=v_sender and idempotency_key=p_idempotency_key;
+  if found then
+    return jsonb_build_object(
+      'transfer_id',v_existing.id,
+      'sender_amount_minor',v_existing.sender_amount_minor,
+      'recipient_amount_minor',v_existing.recipient_amount_minor,
+      'sender_currency',v_existing.sender_currency,
+      'recipient_currency',v_existing.recipient_currency,
+      'recipient_name',v_existing.recipient_name,
+      'recipient_account',v_existing.recipient_account,
+      'already_processed',true
+    );
+  end if;
+
+  select user_id,account_id,full_name
+    into v_recipient,v_recipient_account,v_recipient_name
+    from public.teste_profiles
+    where account_id=v_requested_account;
+
+  if v_recipient is null then raise exception 'Numéro de compte TESTE introuvable.'; end if;
+  if v_recipient=v_sender then raise exception 'Vous ne pouvez pas vous envoyer de l’argent à vous-même.'; end if;
+
+  select account_id,full_name into v_sender_account,v_sender_name
+  from public.teste_profiles where user_id=v_sender;
+  if v_sender_account is null then raise exception 'Votre compte TESTE est introuvable.'; end if;
+
+  select usd_cdf_rate into v_rate from public.teste_settings where id=true;
+  if v_rate is null or v_rate<=0 then raise exception 'Taux de conversion indisponible.'; end if;
+
+  v_sender_minor := case
+    when p_sender_currency='USD' then round(p_amount*100)::bigint
+    else round(p_amount)::bigint
+  end;
+  if v_sender_minor<=0 then raise exception 'Montant trop petit.'; end if;
+
+  v_recipient_minor := case
+    when p_sender_currency=p_recipient_currency then v_sender_minor
+    when p_sender_currency='USD' then round((v_sender_minor::numeric/100)*v_rate)::bigint
+    else round((v_sender_minor::numeric/v_rate)*100)::bigint
+  end;
+  if v_recipient_minor<=0 then raise exception 'Montant reçu trop petit.'; end if;
+
+  -- Crée les lignes manquantes puis verrouille les deux portefeuilles dans
+  -- un ordre stable afin d'éviter les doubles dépenses concurrentes.
+  insert into public.teste_wallets(user_id,currency,balance_minor)
+  values(v_sender,'USD',0),(v_sender,'CDF',0),(v_recipient,'USD',0),(v_recipient,'CDF',0)
+  on conflict(user_id,currency) do nothing;
+
+  perform 1
+  from public.teste_wallets
+  where (user_id=v_sender and currency=p_sender_currency)
+     or (user_id=v_recipient and currency=p_recipient_currency)
+  order by user_id,currency
+  for update;
+
+  select balance_minor into v_sender_balance
+  from public.teste_wallets
+  where user_id=v_sender and currency=p_sender_currency
+  for update;
+
+  if coalesce(v_sender_balance,0)<v_sender_minor then
+    raise exception 'Solde TESTE insuffisant pour effectuer cet envoi.';
+  end if;
+
+  update public.teste_wallets
+  set balance_minor=balance_minor-v_sender_minor,updated_at=now()
+  where user_id=v_sender and currency=p_sender_currency;
+
+  update public.teste_wallets
+  set balance_minor=balance_minor+v_recipient_minor,updated_at=now()
+  where user_id=v_recipient and currency=p_recipient_currency;
+
+  insert into public.teste_transfers(
+    sender_id,recipient_id,sender_currency,recipient_currency,
+    sender_amount_minor,recipient_amount_minor,rate,
+    sender_account,recipient_account,sender_name,recipient_name,idempotency_key
+  )
+  values(
+    v_sender,v_recipient,p_sender_currency,p_recipient_currency,
+    v_sender_minor,v_recipient_minor,v_rate,
+    v_sender_account,v_recipient_account,v_sender_name,v_recipient_name,p_idempotency_key
+  )
+  returning id into v_transfer;
+
+  insert into public.teste_notifications(user_id,title,body)
+  values
+    (v_sender,'Envoi effectué','Votre transfert interne TESTE vers '||v_recipient_name||' a été enregistré.'),
+    (v_recipient,'Argent reçu','Vous avez reçu un transfert interne TESTE de '||v_sender_name||'.');
+
+  return jsonb_build_object(
+    'transfer_id',v_transfer,
+    'sender_amount_minor',v_sender_minor,
+    'recipient_amount_minor',v_recipient_minor,
+    'sender_currency',p_sender_currency,
+    'recipient_currency',p_recipient_currency,
+    'recipient_name',v_recipient_name,
+    'recipient_account',v_recipient_account,
+    'rate',v_rate,
+    'already_processed',false
+  );
+end
+$$;
+
+create or replace function public.teste_get_wallet_rate()
+returns numeric
+language plpgsql
+security definer
+set search_path=public,auth,pg_temp
+as $$
+declare v_rate numeric(14,4);
+begin
+  if auth.uid() is null then raise exception 'Connectez-vous.'; end if;
+  select usd_cdf_rate into v_rate from public.teste_settings where id=true;
+  return v_rate;
+end
+$$;
+
+create or replace function public.teste_demo_toggle_card(p_locked boolean)
+returns text
+language plpgsql
+security definer
+set search_path=public,auth,pg_temp
+as $$
+declare v_status text;
+begin
+  if auth.uid() is null then raise exception 'Connectez-vous.'; end if;
+  update public.teste_cards
+  set status=case when p_locked then 'locked' else 'active' end
+  where user_id=auth.uid()
+  returning status into v_status;
+  if v_status is null then raise exception 'Carte TESTE introuvable.'; end if;
+  insert into public.teste_notifications(user_id,title,body)
+  values(auth.uid(),'Carte mise à jour',case when p_locked then 'Votre carte TESTE est verrouillée.' else 'Votre carte TESTE est activée.' end);
+  return v_status;
+end
+$$;
+
+alter table public.teste_profiles enable row level security;
+alter table public.teste_wallets enable row level security;
+alter table public.teste_transfers enable row level security;
+alter table public.teste_notifications enable row level security;
+alter table public.teste_cards enable row level security;
+alter table public.teste_settings enable row level security;
+
+drop policy if exists teste_profile_read on public.teste_profiles;
+create policy teste_profile_read on public.teste_profiles
+for select to authenticated using(user_id=auth.uid());
+
+drop policy if exists teste_wallet_read on public.teste_wallets;
+create policy teste_wallet_read on public.teste_wallets
+for select to authenticated using(user_id=auth.uid());
+
+drop policy if exists teste_transfer_read on public.teste_transfers;
+create policy teste_transfer_read on public.teste_transfers
+for select to authenticated using(sender_id=auth.uid() or recipient_id=auth.uid());
+
+drop policy if exists teste_notification_read on public.teste_notifications;
+create policy teste_notification_read on public.teste_notifications
+for select to authenticated using(user_id=auth.uid());
+
+drop policy if exists teste_notification_update on public.teste_notifications;
+create policy teste_notification_update on public.teste_notifications
+for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
+
+drop policy if exists teste_card_read on public.teste_cards;
+create policy teste_card_read on public.teste_cards
+for select to authenticated using(user_id=auth.uid());
+
+revoke all on public.teste_settings,public.teste_profiles,public.teste_wallets,
+  public.teste_transfers,public.teste_cards,public.teste_notifications
+from public,anon,authenticated;
+
+grant select on public.teste_profiles,public.teste_wallets,
+  public.teste_transfers,public.teste_cards to authenticated;
+grant select,update on public.teste_notifications to authenticated;
+
+revoke all on function public.teste_generate_account_number() from public,anon,authenticated;
+revoke all on function public.teste_create_user_data() from public,anon,authenticated;
+revoke all on function public.teste_lookup_account(text) from public,anon,authenticated;
+revoke all on function public.teste_demo_send(text,numeric,text,text,uuid) from public,anon,authenticated;
+revoke all on function public.teste_get_wallet_rate() from public,anon,authenticated;
+revoke all on function public.teste_demo_toggle_card(boolean) from public,anon,authenticated;
+
+grant execute on function public.teste_lookup_account(text) to authenticated;
+grant execute on function public.teste_demo_send(text,numeric,text,text,uuid) to authenticated;
+grant execute on function public.teste_get_wallet_rate() to authenticated;
+grant execute on function public.teste_demo_toggle_card(boolean) to authenticated;
+
+do $realtime$
+declare t text;
+begin
+  if exists(select 1 from pg_publication where pubname='supabase_realtime') then
+    foreach t in array array['teste_wallets','teste_transfers','teste_notifications','teste_cards'] loop
+      if not exists(
+        select 1 from pg_publication_tables
+        where pubname='supabase_realtime' and schemaname='public' and tablename=t
+      ) then
+        execute format('alter publication supabase_realtime add table public.%I',t);
+      end if;
+    end loop;
+  end if;
+end
+$realtime$;
+
+commit;
+
+-- Les comptes existants conservent leurs soldes. Les nouveaux comptes reçoivent
+-- les soldes d'ouverture configurés dans teste_settings (zéro par défaut).
+-- Aucun solde n'est crédité artificiellement par cette migration.
+ then
     raise exception 'Saisissez un numéro de compte TESTE à 8 chiffres.';
   end if;
 
