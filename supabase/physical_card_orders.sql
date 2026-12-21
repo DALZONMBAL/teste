@@ -43,3 +43,13 @@ create policy "Users can request their own TESTE physical card"
   );
 
 -- Les changements de statut restent réservés à l'administration via un canal sécurisé.
+
+
+-- Super Admin : consultation de toutes les commandes de cartes physiques.
+drop policy if exists "Super admins can view all TESTE card orders" on public.teste_card_orders;
+create policy "Super admins can view all TESTE card orders"
+  on public.teste_card_orders
+  for select
+  to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'super_admin');
+
