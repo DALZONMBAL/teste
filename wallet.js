@@ -234,7 +234,6 @@
   }
 
 
-  let cardOrders = [];
   const cardOrderLabels = {
     pending: 'Demande reçue',
     reviewing: 'En vérification',
