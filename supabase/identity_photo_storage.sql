@@ -36,6 +36,7 @@ to authenticated
 with check (
   bucket_id = 'teste-identity-documents'
   and (storage.foldername(name))[1] = auth.uid()::text
+  and (auth.jwt()->'app_metadata'->>'identity_upload_eligible') = 'true'
   and exists (
     select 1
     from public.teste_identity_requests r
@@ -59,7 +60,7 @@ using (
     where r.id::text = (storage.foldername(name))[2]
       and r.photo_path = name
       and (
-        r.user_id = auth.uid()
+        (r.user_id = auth.uid() and (auth.jwt()->'app_metadata'->>'identity_upload_eligible') = 'true')
         or coalesce(auth.jwt()->'app_metadata'->>'role','') = 'super_admin'
       )
   )
@@ -79,7 +80,7 @@ using (
     where r.id::text = (storage.foldername(name))[2]
       and r.photo_path = name
       and (
-        (r.user_id = auth.uid() and r.status = 'pending')
+        (r.user_id = auth.uid() and r.status = 'pending' and (auth.jwt()->'app_metadata'->>'identity_upload_eligible') = 'true')
         or coalesce(auth.jwt()->'app_metadata'->>'role','') = 'super_admin'
       )
   )
@@ -101,6 +102,10 @@ declare
 begin
   if v_user is null then
     raise exception 'Connectez-vous.';
+  end if;
+
+  if coalesce(auth.jwt()->'app_metadata'->>'identity_upload_eligible','false') <> 'true' then
+    raise exception 'Dépôt de pièce réservé aux comptes adultes autorisés.';
   end if;
 
   if p_extension not in ('jpg','jpeg','png','webp') then
