@@ -604,5 +604,163 @@ body.dark .photo-edit{border-color:#14231b}
   .field input,.field select,.field textarea,.photo-edit{transition:none}
 }
 </style>
+
+<style id="teste-custom-selects-v2">
+/* TESTE — sélecteurs personnalisés, sans flèches natives */
+.field select.teste-native-select{
+  position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;
+  padding:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;
+  clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;overflow:hidden!important;
+}
+.teste-select{position:relative;width:100%;min-width:0;margin-top:0}
+.teste-select-trigger{
+  width:100%;min-height:52px;padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  text-align:left;border:1px solid #dfe8df;border-radius:15px;background:#fbfdf9;color:var(--ink);
+  font:600 14px 'DM Sans',sans-serif;box-shadow:0 2px 7px rgba(20,45,27,.025);transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.teste-select-trigger:after{content:"";width:8px;height:8px;flex:0 0 8px;border-right:2px solid #718078;border-bottom:2px solid #718078;transform:rotate(45deg) translateY(-2px);transition:transform .18s}
+.teste-select.is-open .teste-select-trigger:after{transform:rotate(225deg) translate(-1px,-1px)}
+.teste-select-trigger:focus-visible,.teste-select-option:focus-visible,.teste-operator-button:focus-visible{outline:3px solid rgba(56,189,248,.28);outline-offset:2px}
+.teste-select.is-open .teste-select-trigger{border-color:#83bd68;box-shadow:0 0 0 4px rgba(139,199,107,.13)}
+.teste-select-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teste-select-menu{
+  position:absolute;z-index:30;left:0;right:0;top:calc(100% + 8px);padding:7px;max-height:260px;overflow:auto;
+  border:1px solid #e1eae0;border-radius:16px;background:#fff;box-shadow:0 18px 42px rgba(16,37,30,.16);
+  opacity:0;visibility:hidden;transform:translateY(-5px);transition:opacity .16s,transform .16s,visibility .16s;
+}
+.teste-select.is-open .teste-select-menu{opacity:1;visibility:visible;transform:translateY(0)}
+.teste-select-option{width:100%;min-height:44px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:10px;background:transparent;color:#20352a;text-align:left;font:500 13px 'DM Sans',sans-serif}
+.teste-select-option:hover{background:#f1f8ed}
+.teste-select-option[aria-selected="true"]{background:#eaf5e5;color:#24552e;font-weight:700}
+.teste-select-option[disabled]{opacity:.45;cursor:not-allowed}
+.teste-select-option[aria-selected="true"]:after{content:"✓";font-weight:900;color:#2d8b4a}
+body.dark .teste-select-trigger{background:#102017;color:#eef5ef;border-color:#314538}
+body.dark .teste-select-trigger:after{border-color:#b9d0bd}
+body.dark .teste-select-menu{background:#14231b;border-color:#304437}
+body.dark .teste-select-option{color:#eef5ef}
+body.dark .teste-select-option:hover{background:#1b3022}
+body.dark .teste-select-option[aria-selected="true"]{background:#203927;color:#c8f3b0}
+.teste-operator-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:9px 0 4px}
+.teste-operator-button{
+  min-height:84px;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;
+  padding:12px 8px;border:1.5px solid #e2eae1;border-radius:16px;background:#fff;color:#20352a;
+  transition:border-color .16s,background .16s,box-shadow .16s,transform .16s;
+}
+.teste-operator-button:active{transform:scale(.98)}
+.teste-operator-button[aria-pressed="true"]{border-color:#42a9df;background:#eff9ff;box-shadow:0 0 0 3px rgba(56,189,248,.13)}
+.teste-operator-logo{height:28px;display:flex;align-items:center;justify-content:center;font:900 20px Manrope,sans-serif;letter-spacing:-.8px}
+.teste-operator-logo.mpesa{color:#168a52}.teste-operator-logo.airtel{color:#e31e2f;font-style:italic}.teste-operator-logo.orange{color:#f36f21}.teste-operator-logo.afri{color:#1475bd}
+.teste-operator-caption{font-size:11px;font-weight:700;text-align:center}
+.teste-operator-check{display:none;font-size:10px;color:#1686b8;font-weight:800}
+.teste-operator-button[aria-pressed="true"] .teste-operator-check{display:block}
+body.dark .teste-operator-button{background:#14231b;color:#eef5ef;border-color:#304437}
+body.dark .teste-operator-button[aria-pressed="true"]{background:#142d3b;border-color:#38bdf8}
+@media(max-width:360px){.teste-select-trigger{min-height:50px;padding:12px}.teste-operator-picker{gap:8px}.teste-operator-button{min-height:78px}}
+</style>
+
+
+<script id="teste-custom-selects-script">
+(function(){
+  const operatorInfo={
+    mpesa:{name:'M-Pesa',caption:'Vodacom',logo:'M-Pesa',className:'mpesa'},
+    airtel:{name:'Airtel Money',caption:'Airtel',logo:'airtel',className:'airtel'},
+    orange:{name:'Orange Money',caption:'Orange',logo:'orange',className:'orange'},
+    afrimoney:{name:'Afrimoney',caption:'Africell',logo:'afri',className:'afri'}
+  };
+  const closeMenus=(except)=>{
+    document.querySelectorAll('.teste-select.is-open').forEach(node=>{
+      if(node!==except){node.classList.remove('is-open');node.querySelector('.teste-select-trigger')?.setAttribute('aria-expanded','false');}
+    });
+  };
+  function enhanceSelect(select){
+    if(!select||select.dataset.testeEnhanced==='true')return;
+    select.dataset.testeEnhanced='true';
+    select.classList.add('teste-native-select');
+    select.tabIndex=-1;
+    select.setAttribute('aria-hidden','true');
+    const isOperator=select.id==='mobileOperator';
+    const wrap=document.createElement('div');
+    wrap.className=isOperator?'teste-operator-picker':'teste-select';
+    wrap.dataset.selectId=select.id;
+    if(isOperator){
+      Object.entries(operatorInfo).forEach(([value,info])=>{
+        const option=[...select.options].find(item=>item.value===value);
+        if(!option)return;
+        const button=document.createElement('button');
+        button.type='button';button.className='teste-operator-button';button.dataset.value=value;
+        button.setAttribute('aria-pressed',String(select.value===value));
+        const logo=document.createElement('span');logo.className='teste-operator-logo '+info.className;logo.textContent=info.logo;
+        const caption=document.createElement('span');caption.className='teste-operator-caption';caption.textContent=info.caption;
+        const check=document.createElement('span');check.className='teste-operator-check';check.textContent='✓ Sélectionné';
+        button.append(logo,caption,check);
+        button.addEventListener('click',()=>{
+          select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));
+          wrap.querySelectorAll('.teste-operator-button').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.value===value)));
+        });
+        wrap.append(button);
+      });
+      select.insertAdjacentElement('afterend',wrap);
+      return;
+    }
+    wrap.className='teste-select';
+    const trigger=document.createElement('button');
+    trigger.type='button';trigger.className='teste-select-trigger';trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
+    const valueLabel=document.createElement('span');valueLabel.className='teste-select-value';
+    trigger.append(valueLabel);
+    const menu=document.createElement('div');menu.className='teste-select-menu';menu.setAttribute('role','listbox');
+    const refresh=()=>{
+      const selected=select.options[select.selectedIndex];
+      valueLabel.textContent=selected?selected.textContent:'Choisir…';
+      menu.querySelectorAll('.teste-select-option').forEach(button=>{
+        const active=button.dataset.value===select.value;
+        button.setAttribute('aria-selected',String(active));
+      });
+    };
+    [...select.options].forEach(option=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='teste-select-option';button.textContent=option.textContent;
+      button.dataset.value=option.value;button.disabled=option.disabled;
+      button.setAttribute('role','option');button.setAttribute('aria-selected',String(option.value===select.value));
+      button.addEventListener('click',()=>{
+        if(option.disabled)return;
+        select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));
+        refresh();wrap.classList.remove('is-open');trigger.setAttribute('aria-expanded','false');trigger.focus();
+      });
+      menu.append(button);
+    });
+    trigger.addEventListener('click',()=>{
+      const opening=!wrap.classList.contains('is-open');
+      closeMenus(wrap);wrap.classList.toggle('is-open',opening);
+      trigger.setAttribute('aria-expanded',String(opening));refresh();
+    });
+    wrap.append(trigger,menu);select.insertAdjacentElement('afterend',wrap);
+    select.addEventListener('change',refresh);
+    refresh();
+  }
+  document.querySelectorAll('select').forEach(enhanceSelect);
+  document.addEventListener('click',event=>{
+    if(!event.target.closest('.teste-select'))closeMenus(null);
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){closeMenus(null);}
+  });
+  window.TESTE_REFRESH_CUSTOM_SELECTS=()=>{
+    document.querySelectorAll('select').forEach(select=>{
+      if(select.dataset.testeEnhanced==='true'){
+        const wrap=document.querySelector('[data-select-id="'+CSS.escape(select.id)+'"]');
+        if(select.id==='mobileOperator'){
+          wrap?.querySelectorAll('.teste-operator-button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.value===select.value)));
+        }else{
+          const label=wrap?.querySelector('.teste-select-value');
+          const option=select.options[select.selectedIndex];
+          if(label&&option)label.textContent=option.textContent;
+          wrap?.querySelectorAll('.teste-select-option').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.value===select.value)));
+        }
+      }
+    });
+  };
+})();
+</script>
+
 </body>
 </html>
