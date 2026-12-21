@@ -210,7 +210,7 @@ security definer
 set search_path=public,auth,pg_temp
 as $$
 declare
-  v_account text := regexp_replace(coalesce(p_account_number,''),'\\s','','g');
+  v_account text := regexp_replace(coalesce(p_account_number,''),'[[:space:]]','','g');
   v_result jsonb;
 begin
   if auth.uid() is null then raise exception 'Connectez-vous pour continuer.'; end if;
@@ -242,7 +242,8 @@ as $$
 declare
   v_sender uuid := auth.uid();
   v_recipient uuid;
-  v_recipient_account text := regexp_replace(coalesce(p_recipient_account,''),'\\s','','g');
+  v_requested_account text := regexp_replace(coalesce(p_recipient_account,''),'[[:space:]]','','g');
+  v_recipient_account text;
   v_sender_account text;
   v_sender_name text;
   v_recipient_name text;
@@ -501,7 +502,7 @@ commit;
   select user_id,account_id,full_name
     into v_recipient,v_recipient_account,v_recipient_name
     from public.teste_profiles
-    where account_id=v_recipient_account;
+    where account_id=v_requested_account;
 
   if v_recipient is null then raise exception 'Numéro de compte TESTE introuvable.'; end if;
   if v_recipient=v_sender then raise exception 'Vous ne pouvez pas vous envoyer de l’argent à vous-même.'; end if;
