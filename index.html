@@ -503,7 +503,7 @@ body.dark .mobile-request-actions button{background:#14231b;border-color:#304437
 /* Champs et sélecteurs harmonisés sur tous les écrans */
 .field{min-width:0}
 .field input:not([type="file"]),.field select,.field textarea,
-input:not([type="file"]):not([hidden]),textarea{
+input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]),textarea{
   min-width:0;
   border:1px solid #dfe8df;
   border-radius:15px;
@@ -539,7 +539,7 @@ input:not([type="file"]):focus-visible,textarea:focus-visible{
 .field input[readonly]{background:#f1f5ef;cursor:default}
 .field input:disabled,.field select:disabled{opacity:.58;cursor:not-allowed}
 body.dark .field input:not([type="file"]),body.dark .field select,body.dark .field textarea,
-body.dark input:not([type="file"]):not([hidden]),body.dark textarea{
+body.dark input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]),body.dark textarea{
   background-color:#102017;
   color:#eef5ef;
   border-color:#314538;
