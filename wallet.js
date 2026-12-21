@@ -1,0 +1,492 @@
+'use strict';
+
+/* TESTE — comptes internes et transferts entre numéros TESTE.
+   Aucun paiement bancaire ou Mobile Money réel n'est exécuté. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const SUPABASE_URL = 'https://dswomwtdeuuhojchyykd.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6jAEkzvYz-zvFBeDYn0R8Q_-2kFU9Nc';
+  let client = null;
+  let currentUser = null;
+  let profile = null;
+  let balances = { USD: 0, CDF: 0 };
+  let transfers = [];
+  let rate = 2850;
+  let cardStatus = 'active';
+  let recipientMatch = null;
+  let pendingIdempotencyKey = null;
+  let scanner = null;
+  let hiddenBalance = false;
+  let channel = null;
+
+  const toastMessage = message => {
+    const el = $('toast');
+    if (el) {
+      el.textContent = message;
+      el.classList.add('show');
+      window.clearTimeout(el._testeTimer);
+      el._testeTimer = window.setTimeout(() => el.classList.remove('show'), 2800);
+    }
+  };
+  const setText = (id, value) => {
+    const el = $(id);
+    if (el) el.textContent = value == null ? '' : String(value);
+  };
+  const normalizeAccount = value => String(value || '').replace(/\s+/g, '');
+  const formatAccount = value => {
+    const digits = normalizeAccount(value);
+    return digits.length === 8 ? digits.match(/.{1,2}/g).join(' ') : digits;
+  };
+  const money = (minor, currency) => {
+    const value = Number(minor || 0);
+    return currency === 'USD'
+      ? '$ ' + (value / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : Math.round(value).toLocaleString('fr-FR') + ' CDF';
+  };
+  const majorMoney = (major, currency) => currency === 'USD'
+    ? '$ ' + Number(major).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : Math.round(Number(major)).toLocaleString('fr-FR') + ' CDF';
+  const makeIdempotencyKey = () => {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    return [...bytes].map((b, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + b.toString(16).padStart(2, '0')).join('');
+  };
+
+  function setReceiveAccount() {
+    const account = profile?.account_id;
+    const display = formatAccount(account || '');
+    const block = $('receive')?.querySelector('.receive-code');
+    if (block) {
+      const spans = block.querySelectorAll('span');
+      if (spans[0]) spans[0].textContent = 'VOTRE NUMÉRO DE COMPTE';
+      if (spans[1]) spans[1].textContent = 'À communiquer pour recevoir un transfert TESTE';
+      const strong = block.querySelector('strong');
+      if (strong) strong.textContent = display || '—';
+    }
+    const qr = $('receiveQr');
+    if (qr && window.QRCode && account) {
+      qr.replaceChildren();
+      new QRCode(qr, {
+        text: 'TESTE:' + account,
+        width: 190,
+        height: 190,
+        colorDark: '#10251e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+    const copy = $('copyReceiveId');
+    if (copy) copy.textContent = 'Copier mon numéro de compte';
+  }
+
+  function setCard() {
+    const account = formatAccount(profile?.account_id || '');
+    setText('cardOwner', profile?.full_name || 'Titulaire TESTE');
+    setText('cardAccountNumber', account || '—');
+    setText('cardStatusText', cardStatus === 'locked' ? 'Verrouillée' : 'Active');
+    const status = $('cardStatusText');
+    if (status) status.classList.toggle('locked', cardStatus === 'locked');
+    const toggle = $('toggleDemoCard');
+    if (toggle) toggle.textContent = cardStatus === 'locked' ? 'Déverrouiller la carte' : 'Verrouiller la carte';
+    const qr = $('cardQr');
+    if (qr && window.QRCode && profile?.account_id) {
+      qr.replaceChildren();
+      new QRCode(qr, {
+        text: 'TESTE:' + profile.account_id,
+        width: 88,
+        height: 88,
+        colorDark: '#10251e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+  }
+
+  function renderBalances() {
+    const usd = Number(balances.USD || 0);
+    const cdf = Number(balances.CDF || 0);
+    const balance = $('balance');
+    if (balance) balance.textContent = hiddenBalance ? '••••••' : money(usd, 'USD');
+    const values = document.querySelectorAll('.currency-value');
+    if (values[0]) values[0].textContent = money(usd, 'USD');
+    if (values[1]) values[1].textContent = money(cdf, 'CDF');
+    const cards = document.querySelectorAll('#accounts .account-card strong');
+    if (cards[0]) cards[0].textContent = money(usd, 'USD');
+    if (cards[1]) cards[1].textContent = money(cdf, 'CDF');
+    document.querySelectorAll('.account-foot').forEach(el => el.textContent = 'Solde disponible');
+    document.querySelectorAll('[data-rate-display]').forEach(el => {
+      el.textContent = Number(rate).toLocaleString('fr-FR');
+    });
+    updateSendConversion();
+  }
+
+  function updateSendConversion() {
+    const amount = Number($('sendAmount')?.value || 0);
+    const from = $('sendFrom')?.value || 'USD';
+    const to = $('sendTo')?.value || 'CDF';
+    const field = $('sendReceive');
+    if (!field) return;
+    let result = amount;
+    if (from !== to) result = from === 'USD' ? amount * rate : amount / rate;
+    field.value = majorMoney(result, to);
+  }
+
+  function renderHistory() {
+    const build = (items, limit) => {
+      const root = document.createElement('div');
+      const shown = typeof limit === 'number' ? items.slice(0, limit) : items;
+      if (!shown.length) {
+        const empty = document.createElement('div');
+        empty.className = 'history-empty';
+        empty.textContent = 'Aucune opération pour le moment.';
+        root.append(empty);
+        return root;
+      }
+      let lastMonth = '';
+      let monthBox = null;
+      shown.forEach(item => {
+        const incoming = item.recipient_id === currentUser.id;
+        const date = new Date(item.created_at);
+        const month = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        if (limit === undefined && month !== lastMonth) {
+          monthBox = document.createElement('section');
+          monthBox.className = 'history-month';
+          const heading = document.createElement('h3');
+          heading.textContent = month;
+          monthBox.append(heading);
+          root.append(monthBox);
+          lastMonth = month;
+        }
+        const parent = limit === undefined ? monthBox : root;
+        const row = document.createElement('div');
+        row.className = 'history-item ' + (incoming ? 'incoming' : 'outgoing');
+        const icon = document.createElement('div');
+        icon.className = 'history-icon';
+        icon.textContent = incoming ? '↙' : '↗';
+        const main = document.createElement('div');
+        main.className = 'history-main';
+        const title = document.createElement('strong');
+        const other = incoming ? (item.sender_name || item.sender_account) : (item.recipient_name || item.recipient_account);
+        title.textContent = (incoming ? 'Reçu de ' : 'Envoyé à ') + (other || 'Compte TESTE');
+        const sub = document.createElement('span');
+        sub.textContent = date.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) + ' · TESTE';
+        main.append(title, sub);
+        const amount = document.createElement('div');
+        amount.className = 'history-amount';
+        const currency = incoming ? item.recipient_currency : item.sender_currency;
+        const minor = incoming ? item.recipient_amount_minor : item.sender_amount_minor;
+        amount.textContent = (incoming ? '+ ' : '− ') + money(minor, currency);
+        const state = document.createElement('small');
+        state.textContent = 'Effectué';
+        amount.append(state);
+        row.append(icon, main, amount);
+        parent.append(row);
+      });
+      return root;
+    };
+    $('activityHistory')?.replaceChildren(build(transfers));
+    $('homeTransactions')?.replaceChildren(build(transfers, 4));
+  }
+
+  async function loadWallet() {
+    if (!currentUser || !client) return;
+    const userId = currentUser.id;
+    const [profileResult, walletResult, cardResult, transferResult, rateResult] = await Promise.all([
+      client.from('teste_profiles').select('account_id,full_name').eq('user_id', userId).single(),
+      client.from('teste_wallets').select('currency,balance_minor').eq('user_id', userId),
+      client.from('teste_cards').select('status').eq('user_id', userId).single(),
+      client.from('teste_transfers')
+        .select('id,sender_id,recipient_id,sender_currency,recipient_currency,sender_amount_minor,recipient_amount_minor,sender_account,recipient_account,sender_name,recipient_name,created_at')
+        .or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId)
+        .order('created_at', { ascending: false })
+        .limit(60),
+      client.rpc('teste_get_wallet_rate')
+    ]);
+    if (profileResult.error) throw profileResult.error;
+    if (walletResult.error) throw walletResult.error;
+    if (cardResult.error) throw cardResult.error;
+    if (transferResult.error) throw transferResult.error;
+    if (rateResult.error) throw rateResult.error;
+
+    profile = profileResult.data;
+    balances = { USD: 0, CDF: 0 };
+    (walletResult.data || []).forEach(row => { balances[row.currency] = Number(row.balance_minor || 0); });
+    cardStatus = cardResult.data.status || 'active';
+    transfers = transferResult.data || [];
+    rate = Number(rateResult.data || 2850);
+
+    setText('profileAccountLine', 'Compte TESTE · ' + formatAccount(profile.account_id));
+    setReceiveAccount();
+    setCard();
+    renderBalances();
+    renderHistory();
+    const name = profile.full_name || currentUser.user_metadata?.full_name || 'Utilisateur TESTE';
+    const sendAccount = $('sendRecipientAccount');
+    if (sendAccount) sendAccount.setAttribute('aria-label', 'Numéro de compte TESTE du bénéficiaire');
+    const accountLabel = $('accounts')?.querySelector('.page-head p');
+    if (accountLabel) accountLabel.textContent = 'Votre numéro personnel : ' + formatAccount(profile.account_id) + '. Soldes disponibles en USD et CDF.';
+    setText('receiveOwnerName', name);
+  }
+
+  async function lookupRecipient() {
+    const input = $('sendRecipientAccount');
+    const hint = $('sendRecipientName');
+    if (!input || !client) return null;
+    const account = normalizeAccount(input.value);
+    recipientMatch = null;
+    if (hint) hint.textContent = '';
+    if (!/^[0-9]{8}$/.test(account)) {
+      if (account) {
+        if (hint) hint.textContent = 'Le numéro doit contenir 8 chiffres.';
+      }
+      return null;
+    }
+    const { data, error } = await client.rpc('teste_lookup_account', { p_account_number: account });
+    if (error) {
+      if (hint) hint.textContent = error.message || 'Compte TESTE introuvable.';
+      return null;
+    }
+    recipientMatch = data;
+    if (hint) hint.textContent = data.full_name + ' · ' + formatAccount(data.account_id);
+    return data;
+  }
+
+  async function handleSend(event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const button = $('sendTransferBtn');
+    const account = normalizeAccount($('sendRecipientAccount')?.value);
+    const amount = Number($('sendAmount')?.value || 0);
+    const from = $('sendFrom')?.value || 'USD';
+    const to = $('sendTo')?.value || 'CDF';
+    if (!currentUser) {
+      toastMessage('Connectez-vous pour envoyer de l’argent.');
+      return;
+    }
+    if (!/^[0-9]{8}$/.test(account)) {
+      toastMessage('Saisissez le numéro de compte TESTE à 8 chiffres.');
+      $('sendRecipientAccount')?.focus();
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toastMessage('Saisissez un montant supérieur à zéro.');
+      $('sendAmount')?.focus();
+      return;
+    }
+    if (!recipientMatch || recipientMatch.account_id !== account) {
+      const match = await lookupRecipient();
+      if (!match) {
+        toastMessage('Vérifiez le numéro de compte du bénéficiaire.');
+        return;
+      }
+    }
+    if (!pendingIdempotencyKey) pendingIdempotencyKey = makeIdempotencyKey();
+    if (button) button.disabled = true;
+    try {
+      const { data, error } = await client.rpc('teste_demo_send', {
+        p_recipient_account: account,
+        p_amount: amount,
+        p_sender_currency: from,
+        p_recipient_currency: to,
+        p_idempotency_key: pendingIdempotencyKey
+      });
+      if (error) throw error;
+      pendingIdempotencyKey = null;
+      if ($('sendAmount')) $('sendAmount').value = '';
+      updateSendConversion();
+      if ($('sendRecipientAccount')) $('sendRecipientAccount').value = '';
+      if ($('sendRecipientName')) $('sendRecipientName').textContent = '';
+      recipientMatch = null;
+      await loadWallet();
+      toastMessage('Envoi effectué à ' + (data?.recipient_name || 'votre bénéficiaire') + '.');
+    } catch (error) {
+      toastMessage(error.message || 'Le transfert n’a pas pu être effectué.');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function startScanner() {
+    const reader = $('accountQrReader');
+    if (!reader) return;
+    if (!window.Html5Qrcode) {
+      toastMessage('Le scanner n’est pas disponible. Saisissez le numéro manuellement.');
+      return;
+    }
+    reader.hidden = false;
+    reader.replaceChildren();
+    try {
+      scanner = new Html5Qrcode('accountQrReader');
+      const cameras = await Html5Qrcode.getCameras();
+      if (!cameras.length) throw new Error('Aucune caméra disponible.');
+      const camera = cameras.find(c => /back|rear|environment|arrière/i.test(c.label)) || cameras[0];
+      await scanner.start(
+        camera.id,
+        { fps: 10, qrbox: { width: 230, height: 230 }, aspectRatio: 1 },
+        async decodedText => {
+          const match = String(decodedText).trim().match(/^(?:TESTE:)?\s*([0-9]{8})$/i);
+          if (!match) {
+            toastMessage('Ce QR code ne contient pas un numéro de compte TESTE.');
+            return;
+          }
+          const input = $('sendRecipientAccount');
+          if (input) input.value = match[1];
+          await stopScanner();
+          await lookupRecipient();
+          document.querySelector('#sendRecipientAccount')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        },
+        () => {}
+      );
+    } catch (error) {
+      await stopScanner();
+      toastMessage(error.message || 'Impossible d’ouvrir la caméra. Vérifiez son autorisation.');
+    }
+  }
+
+  async function stopScanner() {
+    if (scanner) {
+      try {
+        if (scanner.isScanning) await scanner.stop();
+        await scanner.clear();
+      } catch (error) {}
+      scanner = null;
+    }
+    const reader = $('accountQrReader');
+    if (reader) {
+      reader.hidden = true;
+      reader.replaceChildren();
+    }
+  }
+
+  async function toggleCard() {
+    if (!currentUser || !client) return;
+    const button = $('toggleDemoCard');
+    if (button) button.disabled = true;
+    try {
+      const { data, error } = await client.rpc('teste_demo_toggle_card', { p_locked: cardStatus !== 'locked' });
+      if (error) throw error;
+      cardStatus = data;
+      setCard();
+      toastMessage(cardStatus === 'locked' ? 'Carte TESTE verrouillée.' : 'Carte TESTE déverrouillée.');
+    } catch (error) {
+      toastMessage(error.message || 'Impossible de modifier la carte.');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  function clearWallet() {
+    currentUser = null;
+    profile = null;
+    balances = { USD: 0, CDF: 0 };
+    transfers = [];
+    recipientMatch = null;
+    pendingIdempotencyKey = null;
+    renderBalances();
+    renderHistory();
+    setText('profileAccountLine', 'Espace personnel');
+    setText('cardAccountNumber', '—');
+    setText('cardOwner', 'Titulaire TESTE');
+    setText('cardStatusText', '—');
+    const receive = $('receive')?.querySelector('.receive-code strong');
+    if (receive) receive.textContent = 'Connectez-vous';
+    $('receiveQr')?.replaceChildren();
+    $('cardQr')?.replaceChildren();
+  }
+
+  function bindEvents() {
+    $('sendTransferBtn')?.addEventListener('click', handleSend, true);
+    $('copyReceiveId')?.addEventListener('click', async event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!profile?.account_id) {
+        toastMessage('Connectez-vous pour afficher votre numéro.');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(profile.account_id);
+        toastMessage('Numéro de compte copié.');
+      } catch (error) {
+        toastMessage('Votre numéro : ' + formatAccount(profile.account_id));
+      }
+    }, true);
+    $('toggleBalance')?.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      hiddenBalance = !hiddenBalance;
+      renderBalances();
+      $('toggleBalance')?.setAttribute('aria-label', hiddenBalance ? 'Afficher le solde' : 'Masquer le solde');
+    }, true);
+    $('sendRecipientAccount')?.addEventListener('blur', lookupRecipient);
+    $('sendRecipientAccount')?.addEventListener('input', () => {
+      recipientMatch = null;
+      setText('sendRecipientName', '');
+    });
+    ['sendAmount', 'sendFrom', 'sendTo'].forEach(id => {
+      $(id)?.addEventListener('input', updateSendConversion);
+      $(id)?.addEventListener('change', updateSendConversion);
+    });
+    $('startAccountScan')?.addEventListener('click', startScanner);
+    $('stopAccountScan')?.addEventListener('click', stopScanner);
+    $('toggleDemoCard')?.addEventListener('click', toggleCard);
+    document.addEventListener('click', event => {
+      const go = event.target instanceof Element ? event.target.closest('[data-go]') : null;
+      if (go && go.dataset.go !== 'send') stopScanner();
+    });
+  }
+
+  async function initialize() {
+    if (!window.supabase?.createClient) return;
+    client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    bindEvents();
+    client.auth.onAuthStateChange((event, session) => {
+      if (session?.user) {
+        currentUser = session.user;
+        window.setTimeout(() => loadWallet().catch(error => {
+          console.error('TESTE wallet load:', error);
+          toastMessage('Impossible de charger vos comptes : ' + (error.message || 'réessayez.'));
+        }), 0);
+      } else if (event === 'SIGNED_OUT') {
+        clearWallet();
+      }
+    });
+    const { data, error } = await client.auth.getSession();
+    if (error) {
+      console.error('TESTE session:', error);
+      return;
+    }
+    if (data.session?.user) {
+      currentUser = data.session.user;
+      try {
+        await loadWallet();
+      } catch (loadError) {
+        console.error('TESTE wallet load:', loadError);
+        toastMessage('Comptes indisponibles : ' + (loadError.message || 'exécutez la migration SQL.'));
+      }
+    }
+    if (client.channel) {
+      channel = client.channel('teste-wallet-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_wallets' }, () => {
+          if (currentUser) loadWallet().catch(() => {});
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_transfers' }, () => {
+          if (currentUser) loadWallet().catch(() => {});
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'teste_cards' }, () => {
+          if (currentUser) loadWallet().catch(() => {});
+        })
+        .subscribe();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialize, { once: true });
+  } else {
+    initialize();
+  }
+})();
