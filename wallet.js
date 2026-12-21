@@ -779,28 +779,11 @@
       if(!currentUser){toastMessage('Connectez-vous.');return;}
       const documentType=$('identityDocumentType')?.value;
       const button=$('identityRequestBtn');
-      const fileInput=$('identityDocumentPhoto');
-      const mayUploadPhoto=currentUser.app_metadata?.identity_upload_eligible===true || currentUser.app_metadata?.identity_upload_eligible==='true';
-      const file=fileInput?.files?.[0]||null;
-      if(mayUploadPhoto && !file){setText('identityStatus','Ajoutez la photo demandée avant de soumettre votre dossier.');fileInput?.focus();return;}
-      if(file && !mayUploadPhoto){setText('identityStatus','Le dépôt de pièces d’identité est réservé aux comptes adultes autorisés. Vous pouvez soumettre une demande sans document.');return;}
-      if(file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5*1024*1024)){setText('identityStatus','Image non valide : JPG, PNG ou WebP, 5 Mo maximum.');return;}
       button.disabled=true;
       try {
-        const {data:requestId,error}=await client.rpc('teste_submit_identity_request',{p_document_type:documentType});
+        const {error}=await client.rpc('teste_submit_identity_request',{p_document_type:documentType});
         if(error) throw error;
-        if(file){
-          const extension=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'})[file.type];
-          const path=currentUser.id+'/'+requestId+'/document.'+extension;
-          const {error:uploadError}=await client.storage.from('teste-identity-documents').upload(path,file,{contentType:file.type,upsert:false});
-          if(uploadError) throw uploadError;
-          const {error:attachError}=await client.rpc('teste_attach_identity_photo',{p_request_id:requestId,p_extension:extension});
-          if(attachError) throw attachError;
-          setText('identityStatus','Demande envoyée avec pièce jointe privée. Le Super Admin pourra la consulter.');
-        } else {
-          setText('identityStatus','Demande envoyée sans pièce jointe. Le Super Admin pourra examiner votre demande par le canal de vérification prévu.');
-        }
-        if(fileInput) fileInput.value='';
+        setText('identityStatus','Demande envoyée. Aucun document ni aucune photo ne sont demandés dans l’application. Attendez les instructions officielles de l’équipe TESTE.');
         await loadRewards();
       } catch(error) {
         setText('identityStatus',error.message||'Impossible d’envoyer la demande.');
