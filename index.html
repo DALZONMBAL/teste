@@ -348,5 +348,14 @@ img,svg,canvas{max-width:100%}
  .screen.active{animation:none}
 }
 </style>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+      .then(registration=>registration.update())
+      .catch(error=>console.warn('Mise à jour TESTE indisponible:',error));
+  });
+}
+</script>
 </body>
 </html>
