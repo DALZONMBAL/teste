@@ -263,6 +263,7 @@ $('themeToggle')?.addEventListener('click',()=>{
   saveLocalPreferences(preferences);
   document.body.classList.toggle('dark',dark);
   if($('prefTheme')) $('prefTheme').value=preferences.theme;
+  window.TESTE_REFRESH_CUSTOM_SELECTS?.();
 });
 
 const SUPABASE_URL='https://dswomwtdeuuhojchyykd.supabase.co';
