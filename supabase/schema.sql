@@ -1,9 +1,8 @@
--- TESTE — schéma de base de la maquette éducative.
+-- TESTE — schéma de l'application.
+-- Le module de comptes internes et de transferts est défini dans :
+-- supabase/internal_accounts.sql
 --
--- Supabase Auth gère uniquement l'inscription, la connexion et les sessions.
--- Les montants, conversions, préférences, photos et aperçus restent locaux.
--- Aucun portefeuille, historique financier, carte bancaire ou paiement
--- n'est nécessaire au fonctionnement de l'interface.
---
--- Pour neutraliser les anciennes tables et fonctions d'une version précédente,
--- exécuter supabase/security_hardening.sql dans le SQL Editor Supabase.
+-- Exécuter ce fichier de migration dans le SQL Editor Supabase avant
+-- d'activer les fonctions Envoyer, Recevoir, Scanner et Carte TESTE.
+-- Les transferts sont internes à TESTE : aucune banque ou Mobile Money
+-- n'est connecté et aucun argent réel n'est créé par ce module.

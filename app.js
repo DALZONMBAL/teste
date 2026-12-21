@@ -330,6 +330,7 @@ try{
 }catch(error){
   authMessage.textContent='Impossible d’initialiser la connexion TESTE.';
 }
+window.TESTE_SUPABASE_CLIENT=supabaseClient;
 
 async function displayProfilePhoto(path){
   const img=$('profilePhoto');
@@ -416,6 +417,9 @@ async function loadUserData(user){
   if(welcomeTitle) welcomeTitle.textContent='Bonjour, '+name;
   renderDemoAccounts();
   renderTransferHistory();
+  if(window.TESTE_WALLET_REFRESH) {
+    try{await window.TESTE_WALLET_REFRESH();}catch(walletError){console.warn('Comptes TESTE indisponibles:',walletError.message);}
+  }
   loadPreferences();
   try{await displayProfilePhoto(currentProfile.avatar_path);}catch(error){console.warn('Photo de profil indisponible:',error.message);displayProfilePhoto(null);}
   if($('openAuth')) $('openAuth').textContent='Mon profil';
