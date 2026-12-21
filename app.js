@@ -533,8 +533,8 @@ $('profilePhotoInput')?.addEventListener('change',async event=>{
   const file=event.target.files?.[0];
   if(!file) return;
   if(!currentUserId||!supabaseClient){toast('Connectez-vous pour modifier votre photo.');return;}
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>3*1024*1024){
-    toast('Choisissez une image JPG, PNG ou WebP de 3 Mo maximum.');
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1){
+    toast('Sélectionnez une image JPG, PNG ou WebP valide.');
     event.target.value='';
     return;
   }
@@ -556,9 +556,9 @@ $('profilePhotoInput')?.addEventListener('change',async event=>{
   let bitmap=null;
   try{
     bitmap=await createImageBitmap(file);
-    if(bitmap.width>4096||bitmap.height>4096) throw new Error('Dimensions trop grandes.');
+    if(!bitmap.width||!bitmap.height) throw new Error('Image invalide.');
   }catch(error){
-    toast('Image invalide ou dimensions trop grandes.');
+    toast('Le fichier sélectionné ne peut pas être lu comme une image.');
     event.target.value='';
     return;
   }finally{
