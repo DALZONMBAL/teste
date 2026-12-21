@@ -484,6 +484,7 @@
     }
   }
 
+  window.TESTE_WALLET_REFRESH = () => loadWallet();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initialize, { once: true });
   } else {
