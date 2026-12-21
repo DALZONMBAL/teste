@@ -98,6 +98,17 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
 @media(prefers-reduced-motion:reduce){#cards .teste-card{scroll-behavior:auto}}
 </style>
 
+<style id="teste-physical-card-order-styles">
+#cards .teste-card-kind{max-width:112px;font-size:7px;line-height:1.5;letter-spacing:1.1px}
+#cards .teste-card-order-panel h3{margin-bottom:8px}
+#cards .teste-card-order-panel .primary-btn{width:100%;margin-top:14px}
+#cards .card-order-list{margin-top:12px}
+#cards .card-order-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:12px}
+#cards .card-order-item strong{display:block;margin-bottom:3px}
+#cards .card-order-item small{color:var(--muted)}
+#cards .card-order-status{flex:0 0 auto;padding:6px 9px;border-radius:999px;background:rgba(239,38,53,.1);color:#c51f2d;font-size:10px;font-weight:800}
+#cards #orderPhysicalCardBtn:disabled{opacity:.62;cursor:not-allowed}
+</style>
 </head>
 <body>
 
@@ -206,10 +217,10 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
 </section>
 <section class="screen" id="cards">
 <div class="page-head"><button class="back-link" data-go="home">← Retour à l’accueil</button><div class="eyebrow">CARTE DE COMPTE PERSONNEL</div><h1>Ma carte TESTE</h1><p>Votre carte affiche votre identité et votre numéro de compte unique.</p></div>
-<article class="teste-card" aria-label="Carte de compte TESTE de démonstration">
+<article class="teste-card" aria-label="Carte TESTE avec partenaire Dalzon Entreprise">
   <div class="teste-card-top">
     <div class="teste-card-brand"><span class="teste-card-mark">T</span><span>TESTE</span></div>
-    <span class="teste-card-kind">ACCOUNT<br>DEMO</span>
+    <span class="teste-card-kind">PARTENAIRE<br>DALZON ENTREPRISE</span>
   </div>
   <div class="teste-card-globe" aria-hidden="true">
     <svg viewBox="0 0 220 220" role="img">
@@ -223,16 +234,22 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
       <path d="M22 110h176M110 19c-26 25-39 55-39 91s13 66 39 91M110 19c26 25 39 55 39 91s-13 66-39 91" fill="none" stroke="#7d858e" stroke-opacity=".36" stroke-width="1.2"/>
     </svg>
   </div>
-  <div class="teste-card-chip" aria-label="Puce de démonstration"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="teste-card-chip" aria-label="Puce de la carte"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="teste-card-number-label">NUMÉRO DE COMPTE TESTE</div>
   <div class="teste-card-number" id="cardAccountNumber">—</div>
   <div class="teste-card-bottom">
     <div class="teste-card-holder"><span>TITULAIRE</span><strong id="cardOwner">Titulaire TESTE</strong></div>
     <div class="teste-card-qr"><div id="cardQr" aria-label="QR code personnel de la carte"></div></div>
   </div>
-  <div class="teste-card-foot"><span>CARTE DE COMPTE · DÉMONSTRATION</span><span class="teste-card-dot"></span></div>
+  <div class="teste-card-foot"><span>DALZON ENTREPRISE · PARTENAIRE</span><span class="teste-card-dot"></span></div>
 </article>
-<div class="panel" style="margin-top:15px"><h3>État de la carte</h3><div class="setting"><span>Statut</span><b class="pill" id="cardStatusText">—</b></div><button class="primary-btn" id="toggleDemoCard" type="button">Verrouiller la carte</button><p class="form-note">Carte de compte interne TESTE. Elle sert à identifier votre compte et ne constitue pas une carte bancaire utilisable chez les commerçants.</p></div>
+<div class="panel teste-card-order-panel" style="margin-top:15px">
+  <div class="eyebrow">VOTRE CARTE PHYSIQUE</div>
+  <h3>Recevez votre carte TESTE</h3>
+  <p class="form-note">Envoyez votre demande de carte physique. Notre équipe vous communiquera les prochaines étapes et les informations de livraison par e-mail.</p>
+  <button class="primary-btn" id="orderPhysicalCardBtn" type="button">Commander ma carte physique</button>
+  <div id="cardOrderList" class="card-order-list" aria-live="polite"><p class="form-note">Connectez-vous pour consulter vos demandes.</p></div>
+</div>
 </section>
 </main>
 </div>
@@ -434,7 +451,6 @@ if('serviceWorker' in navigator){
 #accountQrReader[hidden]{display:none!important}
 #cardQr{display:flex;align-items:center;justify-content:center;background:#fff;padding:6px;border-radius:10px;min-width:100px;min-height:100px}
 #cardQr img,#cardQr canvas{display:block;width:88px!important;height:88px!important}
-#cardStatusText.locked{background:#fff0ed;color:#a33b30}
 #cards .mini-card #cardOwner,#cards .mini-card #cardAccountNumber{overflow-wrap:anywhere}
 #sendRecipientName{min-height:18px;color:var(--muted);margin-top:0}
 body.dark .secondary-btn{background:#14231b;border-color:#304437;color:#eef5ef}

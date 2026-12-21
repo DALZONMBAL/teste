@@ -12,7 +12,7 @@
   let balances = { USD: 0, CDF: 0 };
   let transfers = [];
   let rate = 2850;
-  let cardStatus = 'active';
+  let cardOrders = [];
   let recipientMatch = null;
   let pendingIdempotencyKey = null;
   let pendingMobileIdempotencyKey = null;
@@ -87,11 +87,6 @@
     const account = formatAccount(profile?.account_id || '');
     setText('cardOwner', profile?.full_name || 'Titulaire TESTE');
     setText('cardAccountNumber', account || '—');
-    setText('cardStatusText', cardStatus === 'locked' ? 'Verrouillée' : 'Active');
-    const status = $('cardStatusText');
-    if (status) status.classList.toggle('locked', cardStatus === 'locked');
-    const toggle = $('toggleDemoCard');
-    if (toggle) toggle.textContent = cardStatus === 'locked' ? 'Déverrouiller la carte' : 'Verrouiller la carte';
     const qr = $('cardQr');
     if (qr && window.QRCode && profile?.account_id) {
       qr.replaceChildren();
@@ -215,7 +210,6 @@
     profile = profileResult.data;
     balances = { USD: 0, CDF: 0 };
     (walletResult.data || []).forEach(row => { balances[row.currency] = Number(row.balance_minor || 0); });
-    cardStatus = cardResult.data.status || 'active';
     transfers = transferResult.data || [];
     rate = Number(rateResult.data || 2850);
 
@@ -224,6 +218,7 @@
     setCard();
     renderBalances();
     renderHistory();
+    await loadPhysicalCardOrders().catch(error => { console.warn('TESTE card orders:', error); setCardOrderMessage('Activez le service de commande avec le script SQL fourni.'); });
     await loadMobileRequests().catch(error => {
       console.warn('TESTE Mobile Money requests:', error);
       const list = $('mobileRequestList');
@@ -238,6 +233,103 @@
     setText('receiveOwnerName', name);
   }
 
+
+  const cardOrderLabels = {
+    pending: 'Demande reçue',
+    reviewing: 'En vérification',
+    approved: 'Approuvée',
+    production: 'En préparation',
+    shipped: 'Expédiée',
+    delivered: 'Livrée',
+    rejected: 'Refusée'
+  };
+  const activeCardOrderStatuses = ['pending','reviewing','approved','production','shipped'];
+
+  function setCardOrderMessage(message) {
+    const root = $('cardOrderList');
+    if (!root) return;
+    root.replaceChildren();
+    const note = document.createElement('p');
+    note.className = 'form-note';
+    note.textContent = message;
+    root.append(note);
+  }
+
+  function renderCardOrders() {
+    const root = $('cardOrderList');
+    const button = $('orderPhysicalCardBtn');
+    if (!root) return;
+    root.replaceChildren();
+    const activeOrder = cardOrders.find(order => activeCardOrderStatuses.includes(order.status));
+    if (button) {
+      button.disabled = !currentUser || Boolean(activeOrder);
+      button.textContent = activeOrder ? 'Demande déjà envoyée' : 'Commander ma carte physique';
+    }
+    if (!cardOrders.length) {
+      const note = document.createElement('p');
+      note.className = 'form-note';
+      note.textContent = currentUser ? 'Aucune demande de carte pour le moment.' : 'Connectez-vous pour commander votre carte.';
+      root.append(note);
+      return;
+    }
+    cardOrders.forEach(order => {
+      const item = document.createElement('div');
+      item.className = 'card-order-item';
+      const details = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = 'Carte physique TESTE';
+      const date = document.createElement('small');
+      date.textContent = new Date(order.created_at).toLocaleDateString('fr-FR');
+      details.append(title,date);
+      const status = document.createElement('span');
+      status.className = 'card-order-status';
+      status.textContent = cardOrderLabels[order.status] || order.status;
+      item.append(details,status);
+      root.append(item);
+    });
+  }
+
+  async function loadPhysicalCardOrders() {
+    if (!client || !currentUser) return;
+    const { data, error } = await client.from('teste_card_orders')
+      .select('id,status,created_at')
+      .eq('user_id', currentUser.id)
+      .order('created_at', { ascending: false })
+      .limit(10);
+    if (error) throw error;
+    cardOrders = data || [];
+    renderCardOrders();
+  }
+
+  async function createPhysicalCardOrder() {
+    const button = $('orderPhysicalCardBtn');
+    if (!currentUser || !profile) {
+      toastMessage('Connectez-vous pour demander votre carte physique.');
+      return;
+    }
+    if (cardOrders.some(order => activeCardOrderStatuses.includes(order.status))) {
+      toastMessage('Une demande de carte est déjà en cours.');
+      renderCardOrders();
+      return;
+    }
+    if (button) button.disabled = true;
+    try {
+      const { data, error } = await client.from('teste_card_orders').insert({
+        user_id: currentUser.id,
+        full_name: profile.full_name || currentUser.user_metadata?.full_name || 'Utilisateur TESTE',
+        account_id: profile.account_id,
+        status: 'pending'
+      }).select('id,status,created_at').single();
+      if (error) throw error;
+      cardOrders.unshift(data);
+      renderCardOrders();
+      toastMessage('Votre demande de carte physique a été envoyée.');
+    } catch (error) {
+      console.error('TESTE physical card order:', error);
+      toastMessage(error.message || 'Impossible d’envoyer votre demande. Vérifiez que le service est activé.');
+      if (button) button.disabled = false;
+    }
+  }
 
   let mobileRequests = [];
   const mobileOperatorNames = { mpesa:'M-Pesa', airtel:'Airtel Money', orange:'Orange Money', afrimoney:'Afrimoney' };
@@ -531,23 +623,6 @@
     }
   }
 
-  async function toggleCard() {
-    if (!currentUser || !client) return;
-    const button = $('toggleDemoCard');
-    if (button) button.disabled = true;
-    try {
-      const { data, error } = await client.rpc('teste_demo_toggle_card', { p_locked: cardStatus !== 'locked' });
-      if (error) throw error;
-      cardStatus = data;
-      setCard();
-      toastMessage(cardStatus === 'locked' ? 'Carte TESTE verrouillée.' : 'Carte TESTE déverrouillée.');
-    } catch (error) {
-      toastMessage(error.message || 'Impossible de modifier la carte.');
-    } finally {
-      if (button) button.disabled = false;
-    }
-  }
-
   function clearWallet() {
     currentUser = null;
     profile = null;
@@ -561,12 +636,13 @@
     setText('profileAccountLine', 'Espace personnel');
     setText('cardAccountNumber', '—');
     setText('cardOwner', 'Titulaire TESTE');
-    setText('cardStatusText', '—');
     const receive = $('receive')?.querySelector('.receive-code strong');
     if (receive) receive.textContent = 'Connectez-vous';
     $('receiveQr')?.replaceChildren();
     $('cardQr')?.replaceChildren();
     mobileRequests = [];
+    cardOrders = [];
+    renderCardOrders();
     renderMobileRequests();
     if ($('mobileAdminPanel')) $('mobileAdminPanel').hidden = true;
   }
@@ -607,7 +683,7 @@
     });
     $('startAccountScan')?.addEventListener('click', startScanner);
     $('stopAccountScan')?.addEventListener('click', stopScanner);
-    $('toggleDemoCard')?.addEventListener('click', toggleCard);
+    $('orderPhysicalCardBtn')?.addEventListener('click', createPhysicalCardOrder);
     document.addEventListener('click', event => {
       const go = event.target instanceof Element ? event.target.closest('[data-go]') : null;
       if (go && go.dataset.go !== 'send') stopScanner();
