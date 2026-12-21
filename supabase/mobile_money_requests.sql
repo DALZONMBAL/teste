@@ -83,7 +83,7 @@ returns jsonb language plpgsql security definer
 set search_path=public,auth,pg_temp as $$
 declare v_result jsonb;
 begin
-  if coalesce(auth.jwt()->'app_metadata'->>'role','') not in ('admin','super_admin') then raise exception 'Accès administrateur requis.'; end if;
+  if coalesce(auth.jwt()->'app_metadata'->>'role','') <> 'super_admin' then raise exception 'Accès administrateur requis.'; end if;
   select coalesce(jsonb_agg(to_jsonb(q) order by q.created_at desc),'[]'::jsonb) into v_result
   from (select r.id,r.operator,r.phone_number,r.currency,r.amount_minor,r.status,r.external_reference,r.created_at,p.full_name
         from public.teste_mobile_requests r left join public.teste_profiles p on p.user_id=r.user_id
@@ -96,7 +96,7 @@ returns jsonb language plpgsql security definer
 set search_path=public,auth,pg_temp as $$
 declare v_req public.teste_mobile_requests%rowtype; v_ref text := nullif(trim(coalesce(p_external_reference,'')),'');
 begin
-  if coalesce(auth.jwt()->'app_metadata'->>'role','') not in ('admin','super_admin') then raise exception 'Accès administrateur requis.'; end if;
+  if coalesce(auth.jwt()->'app_metadata'->>'role','') <> 'super_admin' then raise exception 'Accès administrateur requis.'; end if;
   if p_status not in ('processing','completed','rejected') then raise exception 'Statut invalide.'; end if;
   select * into v_req from public.teste_mobile_requests where id=p_request_id for update;
   if not found then raise exception 'Demande introuvable.'; end if;
