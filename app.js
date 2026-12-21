@@ -36,7 +36,17 @@ function showScreen(id){
     heading.setAttribute('tabindex','-1');
     heading.focus({preventScroll:true});
   }
-  window.scrollTo({top:0,left:0,behavior:'auto'});
+  // Revenir immédiatement en haut à chaque ouverture d’un écran, y compris sur Android/PWA.
+  const resetScreenScroll=()=>{
+    const scroller=document.scrollingElement||document.documentElement;
+    scroller.scrollTop=0;
+    document.documentElement.scrollTop=0;
+    document.body.scrollTop=0;
+    window.scrollTo(0,0);
+  };
+  resetScreenScroll();
+  requestAnimationFrame(resetScreenScroll);
+  setTimeout(resetScreenScroll,80);
   return true;
 }
 
