@@ -1,6 +1,6 @@
 'use strict';
 
-/* TESTE — interface de présentation. Seule l’authentification utilise Supabase. */
+/* TESTE — application web de démonstration. Supabase gère l’authentification, le profil et les données internes de démonstration. Aucun paiement bancaire ou Mobile Money réel n’est exécuté. */
 
 const $ = id => document.getElementById(id);
 const navButtons = [...document.querySelectorAll('[data-screen]')];
