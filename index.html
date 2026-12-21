@@ -137,9 +137,17 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
 <div class="panel about-panel"><h3>Notre objectif</h3><p>TESTE présente une interface mobile pour parcourir des écrans de comptes, de devises et de cartes.</p><h3>À savoir</h3><p>Les montants affichés sont des exemples de présentation. Aucun compte bancaire ni service de paiement n’est relié à l’application.</p><div class="setting"><span>Application</span><b>TESTE</b></div><div class="setting"><span>Langue disponible</span><b>Français</b></div></div>
 </section>
 <section class="screen" id="withdraw">
-<div class="page-head"><button class="back-link" data-go="home">← Retour à l’accueil</button><div class="eyebrow">SERVICES PRÉSENTÉS</div><h1>Opérateurs</h1><p>Identités visuelles de quelques services de paiement mobile.</p></div>
-<div class="panel"><h3>Opérateurs présentés</h3><div class="operator-grid"><div class="operator-choice preview-only"><span class="operator-logo airtel-wordmark">airtel</span><strong>Airtel Money</strong></div><div class="operator-choice preview-only"><span class="operator-logo orange-wordmark">orange</span><strong>Orange Money</strong></div><div class="operator-choice preview-only"><span class="operator-logo mpesa-wordmark">M-PESA</span><strong>M-Pesa</strong></div></div>
-<div class="preview-notice"><span class="preview-notice-icon" aria-hidden="true">i</span><div><strong>Présentation visuelle uniquement</strong><p>Aucun numéro, montant ou ordre de paiement n’est demandé. Aucun opérateur n’est connecté à TESTE.</p></div></div><button class="primary-btn" data-go="home">Retour à l’accueil</button></div>
+<div class="page-head"><button class="back-link" data-go="home">← Retour à l’accueil</button><div class="eyebrow">TRANSFERT MOBILE MONEY</div><h1>Opérateurs</h1><p>Effectuez une demande de transfert vers votre portefeuille mobile.</p></div>
+<div class="panel"><h3>Nouvelle demande</h3>
+<label class="field"><span>Opérateur destinataire</span><select id="mobileOperator"><option value="mpesa">M-Pesa · Vodacom</option><option value="airtel">Airtel Money</option><option value="orange">Orange Money</option><option value="afrimoney">Afrimoney</option></select></label>
+<label class="field"><span>Numéro du portefeuille mobile</span><input id="mobilePhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="+243 9XX XXX XXX"></label>
+<div class="form-grid"><label class="field"><span>Montant demandé</span><input id="mobileAmount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="0.00"></label><label class="field"><span>Devise</span><select id="mobileCurrency"><option value="USD">USD · Dollar</option><option value="CDF">CDF · Franc congolais</option></select></label></div>
+<p class="form-note">Le montant demandé sera réservé sur votre solde TESTE. La demande sera suivie dans votre espace et le transfert sera confirmé après traitement. Les éventuels frais applicables seront communiqués avant validation.</p>
+<button class="primary-btn" id="mobileRequestBtn" type="button">Confirmer la demande</button>
+</div>
+<div class="section-head"><h2>Mes demandes</h2><button class="text-btn" id="refreshMobileRequests" type="button">Actualiser</button></div>
+<div class="panel"><div id="mobileRequestList"><p class="form-note">Connectez-vous pour afficher vos demandes.</p></div></div>
+<div class="panel" id="mobileAdminPanel" hidden><h3>Gestion des demandes</h3><p class="form-note">Espace réservé aux administrateurs autorisés.</p><div id="mobileAdminList"></div></div>
 </section>
 <section class="screen" id="send">
 <div class="page-head"><button class="back-link" data-go="home">← Retour à l’accueil</button><div class="eyebrow">TRANSFERT ENTRE COMPTES TESTE</div><h1>Envoyer de l’argent</h1><p>Envoyez directement vers le numéro de compte personnel du bénéficiaire.</p></div>
@@ -383,5 +391,23 @@ if('serviceWorker' in navigator){
 body.dark .secondary-btn{background:#14231b;border-color:#304437;color:#eef5ef}
 </style>
 
+
+<style id="teste-mobile-money-styles">
+.mobile-request{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.mobile-request:last-child{border-bottom:0}
+.mobile-request-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.mobile-request-top strong{font-size:13px}
+.mobile-request-meta{font-size:11px;color:var(--muted);line-height:1.5}
+.mobile-request-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mobile-request-actions button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:9px 12px;font-size:11px;font-weight:700}
+.mobile-request-actions button.primary{background:var(--dark);color:#fff}
+.mobile-status{font-size:10px;font-weight:800;padding:5px 9px;border-radius:20px;background:#f2f3f2;color:#59635c}
+.mobile-status.pending{background:#fff4d9;color:#8a5a00}
+.mobile-status.processing{background:#e7f1ff;color:#285b91}
+.mobile-status.completed{background:#e6f7e9;color:#20743a}
+.mobile-status.rejected,.mobile-status.cancelled{background:#ffeded;color:#a33b30}
+#mobileAdminPanel[hidden]{display:none!important}
+body.dark .mobile-request-actions button{background:#14231b;border-color:#304437;color:#eef5ef}
+</style>
 </body>
 </html>
