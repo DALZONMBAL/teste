@@ -166,7 +166,9 @@
         main.className = 'history-main';
         const title = document.createElement('strong');
         const other = incoming ? (item.sender_name || item.sender_account) : (item.recipient_name || item.recipient_account);
-        title.textContent = (incoming ? 'Reçu de ' : 'Envoyé à ') + (other || 'Compte TESTE');
+        const otherId = incoming ? item.sender_id : item.recipient_id;
+        title.append(document.createTextNode((incoming ? 'Reçu de ' : 'Envoyé à ') + (other || 'Compte TESTE')));
+        if (otherId && certifiedUserIds.has(otherId)) title.append(createVerifiedBadge());
         const sub = document.createElement('span');
         sub.textContent = date.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) + ' · TESTE';
         main.append(title, sub);
@@ -186,6 +188,41 @@
     $('activityHistory')?.replaceChildren(build(transfers));
     $('homeTransactions')?.replaceChildren(build(transfers, 4));
   }
+
+  const certifiedUserIds = new Set();
+  function createVerifiedBadge() {
+    const badge = document.createElement('span');
+    badge.className = 'teste-verified-badge';
+    badge.setAttribute('role', 'img');
+    badge.setAttribute('aria-label', 'Compte certifié TESTE');
+    badge.title = 'Compte certifié TESTE';
+    badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.8 14.7 4l3.5-.1 1.1 3.3 2.8 2.1-1.1 3.3 1.1 3.3-2.8 2.1-1.1 3.3-3.5-.1L12 21.8 9.3 19.6l-3.5.1-1.1-3.3-2.8-2.1L3 11l-1.1-3.3 2.8-2.1 1.1-3.3 3.5.1L12 1.8Zm-1.2 13.6 6-6-1.4-1.4-4.6 4.6-2.2-2.2-1.4 1.4 3.6 3.6Z"/></svg>';
+    return badge;
+  }
+  function setVerifiedName(element, name, certified) {
+    if (!element) return;
+    element.replaceChildren(document.createTextNode(name || ''));
+    if (certified) element.append(createVerifiedBadge());
+  }
+  async function refreshCertifiedAccounts(userIds) {
+    const ids = [...new Set((userIds || []).filter(Boolean))];
+    if (!ids.length || !client) return;
+    const { data, error } = await client.rpc('teste_get_certified_user_ids', { p_user_ids: ids });
+    if (error) { console.warn('TESTE certification badges:', error.message); return; }
+    ids.forEach(id => certifiedUserIds.delete(id));
+    (data || []).forEach(row => certifiedUserIds.add(typeof row === 'string' ? row : row.user_id));
+  }
+  function renderOwnVerifiedNames() {
+    const certified = Boolean(currentUser && certifiedUserIds.has(currentUser.id));
+    const name = profile?.full_name || currentUser?.user_metadata?.full_name || 'Utilisateur TESTE';
+    setVerifiedName($('profileDisplayName'), name, certified);
+    setVerifiedName($('cardOwner'), name, certified);
+    setVerifiedName($('receiveOwnerName'), name, certified);
+    window.TESTE_CURRENT_ACCOUNT_CERTIFIED = certified;
+  }
+  const badgeStyle = document.createElement('style');
+  badgeStyle.textContent = '.teste-verified-badge{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:17px;height:17px;margin-left:5px;color:#1877f2;flex:0 0 auto}.teste-verified-badge svg{display:block;width:100%;height:100%}';
+  document.head.append(badgeStyle);
 
   async function loadWallet() {
     if (!currentUser || !client) return;
@@ -211,12 +248,14 @@
     if (rateResult.error) throw rateResult.error;
 
     profile = profileResult.data;
+    await refreshCertifiedAccounts([userId]);
     balances = { USD: 0, CDF: 0 };
     (walletResult.data || []).forEach(row => { balances[row.currency] = Number(row.balance_minor || 0); });
     transfers = transferResult.data || [];
     rate = Number(rateResult.data || 2850);
 
     setText('profileAccountLine', 'Compte TESTE · ' + formatAccount(profile.account_id));
+    renderOwnVerifiedNames();
     await loadRewards().catch(error => { console.warn('TESTE rewards:', error); setText('rewardBalance','Indisponible — exécutez la migration SQL.'); });
     setReceiveAccount();
     setCard();
@@ -763,7 +802,7 @@
       }
       for (const [status,label] of [['approved','Approuver après vérification'],['rejected','Refuser']]) {
         const btn=document.createElement('button'); btn.type='button'; btn.textContent=label;
-        btn.addEventListener('click',async()=>{btn.disabled=true;const {error:reviewError}=await client.rpc('teste_admin_review_identity',{p_request_id:item.id,p_decision:status});if(reviewError){toastMessage(reviewError.message);btn.disabled=false;return;}toastMessage('Décision enregistrée.');await loadRewards();});
+        btn.addEventListener('click',async()=>{btn.disabled=true;const {error:reviewError}=await client.rpc('teste_admin_review_identity',{p_request_id:item.id,p_decision:status});if(reviewError){toastMessage(reviewError.message);btn.disabled=false;return;}toastMessage(status === 'approved' ? 'Compte certifié et bonus de 2 USD crédité.' : 'Demande refusée.');await loadRewards();await loadWallet();});
         actions.append(btn);
       }
       row.append(meta,actions);root.append(row);
