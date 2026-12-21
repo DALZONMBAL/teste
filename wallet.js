@@ -591,7 +591,11 @@
       return null;
     }
     recipientMatch = data;
-    if (hint) hint.textContent = data.full_name + ' · ' + formatAccount(data.account_id);
+    if (hint) {
+      const { data: certified, error: badgeError } = await client.rpc('teste_is_account_certified', { p_account_id: data.account_id });
+      hint.replaceChildren(document.createTextNode(data.full_name + ' · ' + formatAccount(data.account_id)));
+      if (!badgeError && certified === true) hint.append(createVerifiedBadge());
+    }
     return data;
   }
 
