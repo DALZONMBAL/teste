@@ -775,11 +775,28 @@
     const root = $('identityAdminList'); if (!root) return;
     const { data, error } = await client.from('teste_identity_requests').select('id,user_id,document_type,status,created_at,photo_path').eq('status','pending').order('created_at',{ascending:true}).limit(100);
     if (error) { root.textContent = 'Impossible de charger les demandes : ' + error.message; return; }
+    const requests = data || [];
+    const userIds = [...new Set(requests.map(item => item.user_id).filter(Boolean))];
+    let profileByUser = new Map();
+    if (userIds.length) {
+      const { data: profiles, error: profilesError } = await client.from('teste_profiles')
+        .select('user_id,full_name,account_id')
+        .in('user_id', userIds);
+      if (profilesError) {
+        root.textContent = 'Impossible de charger les noms et numéros des comptes : ' + profilesError.message;
+        return;
+      }
+      profileByUser = new Map((profiles || []).map(profile => [profile.user_id, profile]));
+    }
     root.replaceChildren();
-    (data || []).forEach(item => {
+    requests.forEach(item => {
+      const profile = profileByUser.get(item.user_id);
+      const accountName = profile?.full_name || 'Nom du titulaire indisponible';
+      const accountNumber = profile?.account_id ? formatAccount(profile.account_id) : 'Numéro TESTE indisponible';
       const row = document.createElement('article'); row.className='mobile-request';
       const meta = document.createElement('div'); meta.className='mobile-request-meta';
-      meta.textContent = ({national_id:'Carte d’identité',voter_card:'Carte d’électeur',passport:'Passeport',driving_license:'Permis de conduire',other:'Autre document'}[item.document_type] || item.document_type) + ' · ' + new Date(item.created_at).toLocaleString('fr-FR') + ' · ' + item.user_id;
+      meta.textContent = 'Compte TESTE : ' + accountName + ' · N° ' + accountNumber + ' · ' +
+        ({national_id:'Carte d’identité',voter_card:'Carte d’électeur',passport:'Passeport',driving_license:'Permis de conduire',other:'Autre document'}[item.document_type] || item.document_type) + ' · ' + new Date(item.created_at).toLocaleString('fr-FR');
       const actions = document.createElement('div'); actions.className='mobile-request-actions';
       if (item.photo_path) {
         const photoBtn = document.createElement('button');
