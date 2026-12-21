@@ -1,5 +1,5 @@
-const CACHE='teste-shell-v35';
-const ASSETS=['./index.html','./manifest.webmanifest','./icon.svg','./app.js'];
+const CACHE='teste-shell-v36';
+const ASSETS=['./index.html','./manifest.webmanifest','./icon.svg','./app.js','./wallet.js'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));
  self.skipWaiting();
