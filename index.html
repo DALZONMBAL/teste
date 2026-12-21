@@ -68,6 +68,36 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
 
 .history-list{display:grid;gap:10px}.history-month{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:15px 17px}.history-month h3{font:700 13px Manrope;margin:0 0 7px;color:var(--muted);text-transform:capitalize}.history-item{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.history-item:last-child{border:0}.history-icon{width:39px;height:39px;flex:0 0 39px;border-radius:13px;background:#edf6e8;color:#315d2c;display:grid;place-items:center;font-size:19px;font-weight:700}.history-main{min-width:0;flex:1}.history-main strong{display:block;font-size:12px;overflow-wrap:anywhere}.history-main span{display:block;font-size:10px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}.history-amount{text-align:right;font-size:12px;font-weight:800;white-space:nowrap}.history-amount small{display:block;font-size:10px;font-weight:500;color:var(--muted);margin-top:4px}.history-empty{padding:22px 12px;text-align:center;color:var(--muted);font-size:12px}.history-item.incoming .history-icon{background:#e8f6e1}.history-item.outgoing .history-icon{background:#f0f2ef}body.dark .history-month{background:#14231b;border-color:#26372c}body.dark .history-icon{background:#263c2a;color:#b9ef9b}
 </style>
+
+<style id="teste-card-redesign">
+#cards .teste-card{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;width:100%;aspect-ratio:1.586/1;min-height:220px;max-height:390px;padding:clamp(17px,4vw,29px);border-radius:22px;color:#fff;background:linear-gradient(105deg,#252a31 0%,#343941 45%,#ef2635 100%);box-shadow:0 22px 48px rgba(27,25,29,.24);font-family:'DM Sans',sans-serif}
+#cards .teste-card:before{content:"";position:absolute;z-index:-1;width:72%;aspect-ratio:1;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-22%;top:-42%;box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025)}
+#cards .teste-card:after{content:"";position:absolute;z-index:-1;width:42%;height:140%;left:33%;top:-20%;transform:rotate(27deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.055),transparent)}
+#cards .teste-card-top{display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:2}
+#cards .teste-card-brand{display:flex;align-items:center;gap:8px;font:800 17px Manrope,sans-serif;letter-spacing:1.4px}
+#cards .teste-card-mark{display:grid;place-items:center;width:29px;height:29px;border:1px solid rgba(255,255,255,.75);border-radius:9px;font:800 17px Manrope}
+#cards .teste-card-kind{text-align:right;font-size:8px;line-height:1.4;letter-spacing:1.5px;color:rgba(255,255,255,.75);font-weight:700}
+#cards .teste-card-globe{position:absolute;width:clamp(105px,27vw,178px);aspect-ratio:1;right:13%;top:19%;opacity:.96;filter:drop-shadow(0 10px 18px rgba(0,0,0,.2))}
+#cards .teste-card-globe svg{display:block;width:100%;height:100%}
+#cards .teste-card-chip{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);width:clamp(37px,9vw,49px);height:clamp(29px,7vw,38px);margin-top:clamp(13px,3vw,25px);overflow:hidden;border:1px solid #e7d59b;border-radius:7px;background:linear-gradient(135deg,#f4e7b9,#b89b58 55%,#e7d79e);box-shadow:0 3px 8px #1115}
+#cards .teste-card-chip i{border:1px solid rgba(91,73,37,.45)}
+#cards .teste-card-number-label{position:relative;z-index:2;margin-top:auto;font-size:8px;letter-spacing:1.5px;color:rgba(255,255,255,.7);font-weight:700}
+#cards .teste-card-number{position:relative;z-index:2;margin-top:4px;font:700 clamp(15px,4vw,23px) Manrope,sans-serif;letter-spacing:clamp(1px,.35vw,2px);white-space:nowrap}
+#cards .teste-card-bottom{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:10px}
+#cards .teste-card-holder{min-width:0;display:grid;gap:4px}
+#cards .teste-card-holder span{font-size:7px;letter-spacing:1.4px;color:rgba(255,255,255,.68);font-weight:700}
+#cards .teste-card-holder strong{font:700 clamp(10px,2.5vw,13px) Manrope,sans-serif;letter-spacing:.7px;text-transform:uppercase;overflow-wrap:anywhere}
+#cards .teste-card-qr{width:49px;height:49px;flex:0 0 49px;padding:3px;border-radius:6px;background:#fff;display:grid;place-items:center}
+#cards .teste-card-qr #cardQr{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;background:#fff;border-radius:3px}
+#cards .teste-card-qr #cardQr img,#cards .teste-card-qr #cardQr canvas{display:block;width:43px!important;height:43px!important}
+#cards .teste-card-foot{position:relative;z-index:2;display:flex;align-items:center;gap:7px;margin-top:8px;font-size:6px;letter-spacing:1.2px;color:rgba(255,255,255,.58);font-weight:700}
+#cards .teste-card-dot{width:4px;height:4px;border-radius:50%;background:#fff}
+#cards .teste-card~.panel{margin-top:16px!important}
+#cards .teste-card~.panel .form-note{line-height:1.6}
+@media(max-width:380px){#cards .teste-card{min-height:210px;padding:15px;border-radius:18px}#cards .teste-card-globe{right:9%;top:20%;width:116px}#cards .teste-card-number{font-size:15px}#cards .teste-card-qr{width:43px;height:43px;flex-basis:43px}#cards .teste-card-qr #cardQr img,#cards .teste-card-qr #cardQr canvas{width:37px!important;height:37px!important}}
+@media(prefers-reduced-motion:reduce){#cards .teste-card{scroll-behavior:auto}}
+</style>
+
 </head>
 <body>
 
@@ -176,13 +206,32 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
 </section>
 <section class="screen" id="cards">
 <div class="page-head"><button class="back-link" data-go="home">← Retour à l’accueil</button><div class="eyebrow">CARTE DE COMPTE PERSONNEL</div><h1>Ma carte TESTE</h1><p>Votre carte affiche votre identité et votre numéro de compte unique.</p></div>
-<div class="mini-card" style="min-height:235px;padding:22px">
-<div style="display:flex;justify-content:space-between;align-items:center"><small>TESTE · COMPTE PERSONNEL</small><small>INTERNE</small></div>
-<div class="chip" style="margin-top:25px"></div>
-<div style="margin-top:10px"><small>TITULAIRE</small><strong id="cardOwner" style="display:block;margin-top:5px">Titulaire TESTE</strong></div>
-<div style="margin-top:13px"><small>NUMÉRO DE COMPTE</small><strong id="cardAccountNumber" style="display:block;font-size:23px;letter-spacing:2px;margin-top:5px">—</strong></div>
-<div class="card-bottom" style="margin-top:16px"><small>TESTE</small><div id="cardQr" aria-label="QR code personnel de la carte"></div></div>
-</div>
+<article class="teste-card" aria-label="Carte de compte TESTE de démonstration">
+  <div class="teste-card-top">
+    <div class="teste-card-brand"><span class="teste-card-mark">T</span><span>TESTE</span></div>
+    <span class="teste-card-kind">ACCOUNT<br>DEMO</span>
+  </div>
+  <div class="teste-card-globe" aria-hidden="true">
+    <svg viewBox="0 0 220 220" role="img">
+      <defs><clipPath id="testeGlobeClip"><circle cx="110" cy="110" r="91"/></clipPath><linearGradient id="testeGlobeShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#aeb5bd"/></linearGradient></defs>
+      <circle cx="110" cy="110" r="91" fill="url(#testeGlobeShade)"/>
+      <g clip-path="url(#testeGlobeClip)" fill="#737b85" opacity=".78">
+        <path d="M32 65l15-17 22-8 12 9 18-3 8 12-8 12-17 3-8 14-17 3-9-11-18 1zM93 91l18-12 20 4 13 14-6 18-12 7-4 20-12 21-11-7-7-24-10-17zM135 50l19-9 25 8 12 18-12 11-22-4-9 10-15-9zM154 121l21-9 18 10-4 18-20 7-15-10z"/>
+      </g>
+      <path d="M93 91l18-12 20 4 13 14-6 18-12 7-4 20-12 21-11-7-7-24-10-17z" fill="#f12735"/>
+      <circle cx="110" cy="110" r="91" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.5"/>
+      <path d="M22 110h176M110 19c-26 25-39 55-39 91s13 66 39 91M110 19c26 25 39 55 39 91s-13 66-39 91" fill="none" stroke="#7d858e" stroke-opacity=".36" stroke-width="1.2"/>
+    </svg>
+  </div>
+  <div class="teste-card-chip" aria-label="Puce de démonstration"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="teste-card-number-label">NUMÉRO DE COMPTE TESTE</div>
+  <div class="teste-card-number" id="cardAccountNumber">—</div>
+  <div class="teste-card-bottom">
+    <div class="teste-card-holder"><span>TITULAIRE</span><strong id="cardOwner">Titulaire TESTE</strong></div>
+    <div class="teste-card-qr"><div id="cardQr" aria-label="QR code personnel de la carte"></div></div>
+  </div>
+  <div class="teste-card-foot"><span>CARTE DE COMPTE · DÉMONSTRATION</span><span class="teste-card-dot"></span></div>
+</article>
 <div class="panel" style="margin-top:15px"><h3>État de la carte</h3><div class="setting"><span>Statut</span><b class="pill" id="cardStatusText">—</b></div><button class="primary-btn" id="toggleDemoCard" type="button">Verrouiller la carte</button><p class="form-note">Carte de compte interne TESTE. Elle sert à identifier votre compte et ne constitue pas une carte bancaire utilisable chez les commerçants.</p></div>
 </section>
 </main>
