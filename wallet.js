@@ -223,7 +223,12 @@
     setCard();
     renderBalances();
     renderHistory();
-    await loadMobileRequests();
+    await loadMobileRequests().catch(error => {
+      console.warn('TESTE Mobile Money requests:', error);
+      const list = $('mobileRequestList');
+      if (list) list.textContent = 'Le service de demandes sera disponible après activation de la migration Supabase dédiée.';
+      if ($('mobileAdminPanel')) $('mobileAdminPanel').hidden = true;
+    });
     const name = profile.full_name || currentUser.user_metadata?.full_name || 'Utilisateur TESTE';
     const sendAccount = $('sendRecipientAccount');
     if (sendAccount) sendAccount.setAttribute('aria-label', 'Numéro de compte TESTE du bénéficiaire');
