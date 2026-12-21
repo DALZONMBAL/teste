@@ -1,7 +1,7 @@
 {
-  "name": "TESTE — Interface mobile",
+  "name": "TESTE — Application web par Dalzon Entreprise",
   "short_name": "TESTE",
-  "description": "Maquette mobile éducative pour découvrir les écrans de comptes, de devises et d’activité.",
+  "description": "Application web de démonstration conçue par Dalzon Entreprise pour découvrir une expérience mobile autour des comptes, des devises et des interfaces numériques.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -15,5 +15,12 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "id": "./",
+  "lang": "fr",
+  "categories": [
+    "education",
+    "utilities"
+  ],
+  "version": "1.1.0"
 }
