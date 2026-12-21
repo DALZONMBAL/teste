@@ -236,11 +236,17 @@ declare
 begin
   if v_sender is null then raise exception 'Connectez-vous pour continuer.'; end if;
   if p_idempotency_key is null then raise exception 'Référence de sécurité manquante.'; end if;
-  if p_sender_currency not in ('USD','CDF') or p_recipient_currency not in ('USD','CDF') then
+  if p_sender_currency is null or p_recipient_currency is null
+     or p_sender_currency not in ('USD','CDF')
+     or p_recipient_currency not in ('USD','CDF') then
     raise exception 'Devise invalide.';
   end if;
   if p_amount is null or p_amount<=0 or p_amount>1000000 then
     raise exception 'Montant invalide ou supérieur à la limite autorisée.';
+  end if;
+  if (p_sender_currency='USD' and p_amount*100<>round(p_amount*100))
+     or (p_sender_currency='CDF' and p_amount<>round(p_amount)) then
+    raise exception 'Saisissez un montant avec une précision valide pour la devise.';
   end if;
   if v_requested_account !~ '^[0-9]{8}$' then
     raise exception 'Saisissez un numéro de compte TESTE à 8 chiffres.';
