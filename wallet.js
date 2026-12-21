@@ -197,6 +197,7 @@
     const userId = currentUser.id;
     const [profileResult, walletResult, transferResult, rateResult] = await Promise.all([
       client.from('teste_profiles').select('account_id,full_name').eq('user_id', userId).single(),
+      client.from('teste_wallets').select('currency,balance_minor').eq('user_id', userId),
       client.from('teste_transfers')
         .select('id,sender_id,recipient_id,sender_currency,recipient_currency,sender_amount_minor,recipient_amount_minor,sender_account,recipient_account,sender_name,recipient_name,created_at')
         .or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId)
@@ -206,7 +207,6 @@
     ]);
     if (profileResult.error) throw profileResult.error;
     if (walletResult.error) throw walletResult.error;
-    if (cardResult.error) throw cardResult.error;
     if (transferResult.error) throw transferResult.error;
     if (rateResult.error) throw rateResult.error;
 
