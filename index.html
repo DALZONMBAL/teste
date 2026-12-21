@@ -216,15 +216,15 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
 <div class="panel about-panel"><h3>Notre objectif</h3><p>TESTE présente une expérience web mobile conçue et développée par Dalzon Entreprise, autour des interfaces de comptes, des devises et des services numériques.</p><h3>Éditeur et développeur</h3><p><a href="https://dalzonentreprise.dalzonshule.com/" target="_blank" rel="noopener noreferrer">Dalzon Entreprise</a> — dans toutes les nouvelles technologies.</p><h3>À savoir</h3><p>TESTE est actuellement une application de démonstration. Les soldes et taux affichés sont indicatifs. Les transferts TESTE et demandes Mobile Money sont des parcours de démonstration : aucun paiement bancaire ni transfert Mobile Money réel n’est exécuté.</p><div class="setting"><span>Application</span><b>TESTE</b></div><div class="setting"><span>Version</span><b>1.1.0</b></div><div class="setting"><span>Développée par</span><b>Dalzon Entreprise</b></div><div class="setting"><span>Langue disponible</span><b>Français</b></div></div>
 </section>
 <section class="screen" id="withdraw">
-<div class="page-head"><button class="back-link" data-go="home">← Retour à l’accueil</button><div class="eyebrow">TRANSFERT MOBILE MONEY</div><h1>Opérateurs</h1><p>Effectuez une demande de transfert vers votre portefeuille mobile.</p></div>
-<div class="panel"><h3>Nouvelle demande</h3>
-<label class="field"><span>Opérateur destinataire</span><select id="mobileOperator"><option value="mpesa">M-Pesa · Vodacom</option><option value="airtel">Airtel Money</option><option value="orange">Orange Money</option><option value="afrimoney">Afrimoney</option></select></label>
+<div class="page-head"><button class="back-link" data-go="home">← Retour à l’accueil</button><div class="eyebrow">RETRAIT MOBILE MONEY</div><h1>Demande de retrait</h1><p>Soumettez une demande de retrait vers votre portefeuille mobile. Elle sera traitée par l’équipe TESTE.</p></div>
+<div class="panel"><h3>Nouvelle demande de retrait</h3>
+<label class="field"><span>Opérateur de réception</span><select id="mobileOperator"><option value="mpesa">M-Pesa · Vodacom</option><option value="airtel">Airtel Money</option><option value="orange">Orange Money</option><option value="afrimoney">Afrimoney</option></select></label>
 <label class="field"><span>Numéro du portefeuille mobile</span><input id="mobilePhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" placeholder="+243 9XX XXX XXX"></label>
-<div class="form-grid"><label class="field"><span>Montant demandé</span><input id="mobileAmount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="0.00"></label><label class="field"><span>Devise</span><select id="mobileCurrency"><option value="USD">USD · Dollar</option><option value="CDF">CDF · Franc congolais</option></select></label></div>
-<p class="form-note">Parcours de démonstration uniquement : aucune somme réelle n’est débitée et aucun transfert Mobile Money n’est exécuté. Cette demande sert à illustrer le suivi d’une opération dans l’interface TESTE.</p>
-<button class="primary-btn" id="mobileRequestBtn" type="button">Confirmer la demande</button>
+<div class="form-grid"><label class="field"><span>Montant du retrait demandé</span><input id="mobileAmount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="0.00"></label><label class="field"><span>Devise</span><select id="mobileCurrency"><option value="USD">USD · Dollar</option><option value="CDF">CDF · Franc congolais</option></select></label></div>
+<p class="form-note">Parcours de démonstration uniquement : aucun transfert Mobile Money réel n’est exécuté. À l’envoi, le montant correspondant est réservé sur votre solde TESTE de démonstration. L’équipe TESTE traite la demande ; en cas de refus ou d’annulation autorisée, le montant est restitué.</p>
+<button class="primary-btn" id="mobileRequestBtn" type="button">Envoyer ma demande de retrait</button>
 </div>
-<div class="section-head"><h2>Mes demandes</h2><button class="text-btn" id="refreshMobileRequests" type="button">Actualiser</button></div>
+<div class="section-head"><h2>Mes demandes de retrait</h2><button class="text-btn" id="refreshMobileRequests" type="button">Actualiser</button></div>
 <div class="panel"><div id="mobileRequestList"><p class="form-note">Connectez-vous pour afficher vos demandes.</p></div></div>
 <div class="panel" id="mobileAdminPanel" hidden><h3>Gestion des demandes</h3><p class="form-note">Espace réservé aux administrateurs autorisés.</p><div id="mobileAdminList"></div></div>
 </section>
