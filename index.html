@@ -370,5 +370,18 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
+<style id="teste-account-wallet-styles">
+.secondary-btn{width:100%;min-height:46px;padding:12px 16px;border:1px solid var(--line);border-radius:13px;background:var(--white);color:var(--ink);font-weight:700;margin:4px 0 10px}
+#accountQrReader{width:100%;max-width:420px;margin:12px auto;padding:8px;border-radius:16px;background:#fff;overflow:hidden}
+#accountQrReader video{width:100%!important;border-radius:10px}
+#accountQrReader[hidden]{display:none!important}
+#cardQr{display:flex;align-items:center;justify-content:center;background:#fff;padding:6px;border-radius:10px;min-width:100px;min-height:100px}
+#cardQr img,#cardQr canvas{display:block;width:88px!important;height:88px!important}
+#cardStatusText.locked{background:#fff0ed;color:#a33b30}
+#cards .mini-card #cardOwner,#cards .mini-card #cardAccountNumber{overflow-wrap:anywhere}
+#sendRecipientName{min-height:18px;color:var(--muted);margin-top:0}
+body.dark .secondary-btn{background:#14231b;border-color:#304437;color:#eef5ef}
+</style>
+
 </body>
 </html>
