@@ -189,11 +189,14 @@
 
   async function loadWallet() {
     if (!currentUser || !client) return;
+    // Charger l'espace Super Admin indépendamment des autres données du portefeuille :
+    // une erreur sur le profil, le solde ou la carte personnelle ne doit pas masquer les commandes.
+    await loadCardOrderAdminRequests().catch(error => {
+      console.error('TESTE admin card orders:', error);
+    });
     const userId = currentUser.id;
-    const [profileResult, walletResult, cardResult, transferResult, rateResult] = await Promise.all([
+    const [profileResult, walletResult, transferResult, rateResult] = await Promise.all([
       client.from('teste_profiles').select('account_id,full_name').eq('user_id', userId).single(),
-      client.from('teste_wallets').select('currency,balance_minor').eq('user_id', userId),
-      client.from('teste_cards').select('status').eq('user_id', userId).single(),
       client.from('teste_transfers')
         .select('id,sender_id,recipient_id,sender_currency,recipient_currency,sender_amount_minor,recipient_amount_minor,sender_account,recipient_account,sender_name,recipient_name,created_at')
         .or('sender_id.eq.' + userId + ',recipient_id.eq.' + userId)
@@ -335,7 +338,6 @@
     if (error) throw error;
     cardOrders = data || [];
     renderCardOrders();
-    await loadCardOrderAdminRequests();
   }
 
   async function createPhysicalCardOrder() {
@@ -735,6 +737,7 @@
     client.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
         currentUser = session.user;
+        loadCardOrderAdminRequests().catch(error => console.error('TESTE admin card orders:', error));
         window.setTimeout(() => loadWallet().catch(error => {
           console.error('TESTE wallet load:', error);
           toastMessage('Impossible de charger vos comptes : ' + (error.message || 'réessayez.'));
@@ -750,6 +753,8 @@
     }
     if (data.session?.user) {
       currentUser = data.session.user;
+      // Afficher et charger les commandes admin même si le chargement du portefeuille échoue.
+      await loadCardOrderAdminRequests().catch(error => console.error('TESTE admin card orders:', error));
       try {
         await loadWallet();
       } catch (loadError) {
