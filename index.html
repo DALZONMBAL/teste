@@ -618,8 +618,8 @@ select.teste-native-select{
   text-align:left;border:1px solid #dfe8df;border-radius:15px;background:#fbfdf9;color:var(--ink);
   font:600 14px 'DM Sans',sans-serif;box-shadow:0 2px 7px rgba(20,45,27,.025);transition:border-color .18s,background .18s,box-shadow .18s;
 }
-.teste-select-trigger:after{content:"";width:8px;height:8px;flex:0 0 8px;border-right:2px solid #718078;border-bottom:2px solid #718078;transform:rotate(45deg) translateY(-2px);transition:transform .18s}
-.teste-select.is-open .teste-select-trigger:after{transform:rotate(225deg) translate(-1px,-1px)}
+.teste-select-trigger:after{content:"+";width:22px;height:22px;flex:0 0 22px;border:0;border-radius:8px;background:#edf7e8;color:#376b3d;display:grid;place-items:center;font:700 16px 'DM Sans',sans-serif;transform:none;transition:background .18s,color .18s}
+.teste-select.is-open .teste-select-trigger:after{content:"−";background:#dff0d7;color:#24552e;transform:none}
 .teste-select-trigger:focus-visible,.teste-select-option:focus-visible,.teste-operator-button:focus-visible{outline:3px solid rgba(56,189,248,.28);outline-offset:2px}
 .teste-select.is-open .teste-select-trigger{border-color:#83bd68;box-shadow:0 0 0 4px rgba(139,199,107,.13)}
 .teste-select-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
