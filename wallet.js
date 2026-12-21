@@ -439,10 +439,8 @@
   }
 
   async function initialize() {
-    if (!window.supabase?.createClient) return;
-    client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
+    if (!window.TESTE_SUPABASE_CLIENT) return;
+    client = window.TESTE_SUPABASE_CLIENT;
     bindEvents();
     client.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
