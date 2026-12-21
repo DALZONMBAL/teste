@@ -242,7 +242,7 @@
   let mobileRequests = [];
   const mobileOperatorNames = { mpesa:'M-Pesa', airtel:'Airtel Money', orange:'Orange Money', afrimoney:'Afrimoney' };
   const mobileStatusLabels = { pending:'Demande reçue', processing:'En traitement', completed:'Transfert confirmé', rejected:'Refusée · montant restitué', cancelled:'Annulée · montant restitué' };
-  const isTesteAdmin = () => ['admin','super_admin'].includes(currentUser?.app_metadata?.role);
+  const isTesteAdmin = () => currentUser?.app_metadata?.role === 'super_admin';
 
   function renderMobileRequests() {
     const root = $('mobileRequestList');
