@@ -68,7 +68,7 @@ let hidden=false;
 let lastBalanceText='$ 0.00';
 let currentUserId=null;
 let currentProfile=null;
-let profilePhotoObjectUrl=null;
+let profilePhotoData=null;
 let supabaseClient=null;
 
 function money(value,currency){
@@ -344,6 +344,7 @@ function displayProfilePhoto(source){
     document.querySelectorAll('.avatar').forEach(el=>el.textContent=label);
     return;
   }
+  img.onerror=()=>{img.onerror=null;img.removeAttribute('src');img.hidden=true;if(initials)initials.hidden=false;document.querySelectorAll('.avatar').forEach(el=>el.textContent=initials?.textContent||'T');};
   img.src=source;
   img.hidden=false;
   if(initials) initials.hidden=true;
@@ -368,7 +369,8 @@ async function loadUserData(user){
   currentUserId=user.id;
   const metadata=user.user_metadata||{};
   const name=metadata.full_name||metadata.name||(user.email?user.email.split('@')[0]:'Utilisateur TESTE');
-  currentProfile={full_name:name,avatar_url:profilePhotoObjectUrl};
+  try{profilePhotoData=localStorage.getItem('teste.profile.photo.v1:'+user.id)||null;}catch(error){profilePhotoData=null;}
+  currentProfile={full_name:name,avatar_url:profilePhotoData};
   const initials=initialsFor(name);
   setText('profileDisplayName',name);
   setText('profileInitials',initials);
@@ -451,7 +453,7 @@ supabaseClient?.auth.onAuthStateChange((event,session)=>{
     currentUserId=null;
     currentProfile=null;
     if($('openAuth')) $('openAuth').textContent='Connexion';
-    if(profilePhotoObjectUrl){URL.revokeObjectURL(profilePhotoObjectUrl);profilePhotoObjectUrl=null;}
+    profilePhotoData=null;
     displayProfilePhoto(null);
     welcomeScreen.style.display='flex';
     authScreen.classList.remove('open');
@@ -483,21 +485,46 @@ supabaseClient?.auth.onAuthStateChange((event,session)=>{
   }
 })();
 
-$('profilePhotoInput')?.addEventListener('change',event=>{
+$('profilePhotoInput')?.addEventListener('change',async event=>{
   const file=event.target.files?.[0];
   if(!file) return;
   if(!currentUserId){toast('Connectez-vous pour personnaliser votre profil.');event.target.value='';return;}
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>3*1024*1024){
-    toast('Choisissez une image JPG, PNG ou WebP de 3 Mo maximum.');
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>5*1024*1024){
+    toast('Choisissez une image JPG, PNG ou WebP de 5 Mo maximum.');
     event.target.value='';
     return;
   }
-  if(profilePhotoObjectUrl) URL.revokeObjectURL(profilePhotoObjectUrl);
-  profilePhotoObjectUrl=URL.createObjectURL(file);
-  currentProfile={...(currentProfile||{}),avatar_url:profilePhotoObjectUrl};
-  displayProfilePhoto(profilePhotoObjectUrl);
-  toast('Photo affichée dans cet aperçu. Elle n’est pas envoyée.');
-  event.target.value='';
+  const input=event.target,control=document.querySelector('.profile-photo-control');
+  if(control) control.style.opacity='.65';
+  try{
+    const dataUrl=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onerror=()=>reject(new Error('Lecture de la photo impossible.'));
+      reader.onload=()=>{
+        const image=new Image();
+        image.onerror=()=>reject(new Error('Format d’image illisible.'));
+        image.onload=()=>{
+          const scale=Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));
+          const canvas=document.createElement('canvas');
+          canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+          canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+          const context=canvas.getContext('2d');
+          if(!context){reject(new Error('Traitement de l’image indisponible.'));return;}
+          context.drawImage(image,0,0,canvas.width,canvas.height);
+          resolve(canvas.toDataURL('image/jpeg',0.82));
+        };
+        image.src=String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+    try{localStorage.setItem('teste.profile.photo.v1:'+currentUserId,dataUrl);}
+    catch(storageError){throw new Error('Espace de stockage insuffisant sur cet appareil.');}
+    profilePhotoData=dataUrl;
+    currentProfile={...(currentProfile||{}),avatar_url:dataUrl};
+    displayProfilePhoto(dataUrl);
+    toast('Photo de profil enregistrée sur cet appareil.');
+  }catch(error){toast(error.message||'Impossible d’enregistrer cette photo.');}
+  finally{if(control) control.style.opacity='';input.value='';}
 });
 
 $('savePersonal')?.addEventListener('click',async()=>{
