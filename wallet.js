@@ -468,6 +468,8 @@
         console.error('TESTE wallet load:', loadError);
         toastMessage('Comptes indisponibles : ' + (loadError.message || 'exécutez la migration SQL.'));
       }
+    } else {
+      clearWallet();
     }
     if (client.channel) {
       channel = client.channel('teste-wallet-live')
