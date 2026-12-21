@@ -248,17 +248,17 @@
     if (rateResult.error) throw rateResult.error;
 
     profile = profileResult.data;
-    await refreshCertifiedAccounts([userId]);
     balances = { USD: 0, CDF: 0 };
     (walletResult.data || []).forEach(row => { balances[row.currency] = Number(row.balance_minor || 0); });
     transfers = transferResult.data || [];
     rate = Number(rateResult.data || 2850);
+    await refreshCertifiedAccounts([userId, ...transfers.flatMap(item => [item.sender_id, item.recipient_id])]);
 
     setText('profileAccountLine', 'Compte TESTE · ' + formatAccount(profile.account_id));
-    renderOwnVerifiedNames();
     await loadRewards().catch(error => { console.warn('TESTE rewards:', error); setText('rewardBalance','Indisponible — exécutez la migration SQL.'); });
     setReceiveAccount();
     setCard();
+    renderOwnVerifiedNames();
     renderBalances();
     renderHistory();
     await loadPhysicalCardOrders().catch(error => { console.warn('TESTE card orders:', error); setCardOrderMessage('Activez le service de commande avec le script SQL fourni.'); });
