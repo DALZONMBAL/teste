@@ -31,7 +31,7 @@ begin
   from auth.users
   where id = v_user;
 
-  if v_email <> 'dalzonmbal@gmail.com' or v_role <> 'super_admin' then
+  if coalesce(v_email,'') <> 'dalzonmbal@gmail.com' or coalesce(v_role,'') <> 'super_admin' then
     raise exception 'Accès réservé au compte officiel Super Admin de DALZON ENTREPRISE.';
   end if;
 
