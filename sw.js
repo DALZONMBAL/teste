@@ -1,5 +1,5 @@
-const CACHE='teste-shell-v1-2-0';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg','./app.js','./wallet.js'];
+const CACHE='teste-shell-v1-2-1';
+const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg','./app.js','./wallet.js','./dalzon-assistant.js'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));
