@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="description" content="TESTE est une application web de démonstration conçue par Dalzon Entreprise pour découvrir une expérience mobile autour des comptes, des devises et des interfaces numériques.">
+<meta name="description" content="TESTE est une plateforme numérique lancée par Dalzon Entreprise, conçue pour les services du quotidien, les comptes et les échanges avec les partenaires.">
 <meta name="application-name" content="TESTE">
 <meta name="author" content="Dalzon Entreprise">
 <meta name="publisher" content="Dalzon Entreprise">
@@ -34,7 +34,7 @@
   "@type": "WebApplication",
   "name": "TESTE",
   "url": "https://teste.dalzonshule.com/",
-  "description": "Application web de démonstration conçue par Dalzon Entreprise pour découvrir une expérience mobile autour des comptes, des devises et des interfaces numériques.",
+  "description": "Plateforme numérique lancée par Dalzon Entreprise pour les services du quotidien, les comptes et les échanges avec les partenaires.",
   "applicationCategory": "EducationalApplication",
   "operatingSystem": "Web",
   "inLanguage": "fr",
@@ -154,6 +154,7 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
 #cardOrderAdminPanel .section-head h3{margin:0}
 #cardOrderAdminList{margin-top:10px}
 </style>
+<style id="dalzon-launch-certification">.dalzon-launch-badge{display:inline-flex;align-items:center;gap:7px;width:max-content;max-width:100%;padding:7px 12px;border:1px solid rgba(25,145,255,.28);border-radius:999px;background:rgba(20,137,255,.09);color:#087fe8;font-size:11px;font-weight:800;letter-spacing:.25px;line-height:1;vertical-align:middle}.dalzon-launch-badge svg{width:17px;height:17px;flex:0 0 17px;fill:#168cff;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.dalzon-launch-badge svg path:last-child{fill:none}.project .dalzon-launch-badge{margin:0 0 12px}@media(prefers-reduced-motion:no-preference){.dalzon-launch-badge{box-shadow:0 0 0 3px rgba(22,140,255,.045)}}</style>
 </head>
 <body>
 
@@ -161,6 +162,7 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
  <div class="welcome-top"><div class="brand"><span class="brand-mark">T</span>teste</div><span class="welcome-locale">FR · CDF / USD</span></div>
  <div class="welcome-content">
   <div class="welcome-visual"><div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div><div class="welcome-symbol">T</div><div class="welcome-float float-one"><span>USD</span><strong>Compte principal</strong></div><div class="welcome-float float-two"><span>CDF</span><strong>Compte secondaire</strong></div></div>
+  <span class="dalzon-launch-badge" aria-label="Déjà lancé, certification Dalzon Entreprise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.5 1.5 2.9-.1 1.1 2.7 2.4 1.7-.7 2.8.7 2.8-2.4 1.7-1.1 2.7-2.9-.1L12 21.6l-2.5-1.5-2.9.1-1.1-2.7-2.4-1.7.7-2.8-.7-2.8 2.4-1.7 1.1-2.7 2.9.1z"/><path d="m8.2 12.1 2.4 2.4 5.2-5.2"/></svg><span>Déjà lancé</span></span>
   <div class="eyebrow">VOTRE ARGENT, EN TOUTE SIMPLICITÉ</div>
   <h1>Le monde avance.<br><span>Votre argent aussi.</span></h1>
   <p>Parcourez une interface mobile dédiée aux devises, aux comptes et aux parcours TESTE.</p>
@@ -174,7 +176,8 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
 <section class="screen active" id="home">
 <div class="layout">
 <div>
-<div class="welcome"><div class="eyebrow">VOTRE ESPACE TESTE</div><h1>Bonjour</h1><p>Voici l’essentiel de votre espace.</p></div>
+<div class="welcome"><span class="dalzon-launch-badge" aria-label="Déjà lancé, certification Dalzon Entreprise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.5 1.5 2.9-.1 1.1 2.7 2.4 1.7-.7 2.8.7 2.8-2.4 1.7-1.1 2.7-2.9-.1L12 21.6l-2.5-1.5-2.9.1-1.1-2.7-2.4-1.7.7-2.8-.7-2.8 2.4-1.7 1.1-2.7 2.9.1z"/><path d="m8.2 12.1 2.4 2.4 5.2-5.2"/></svg><span>Déjà lancé</span></span>
+<div class="eyebrow">VOTRE ESPACE TESTE</div><h1>Bonjour</h1><p>Voici l’essentiel de votre espace.</p></div>
 <div class="balance-card"><div class="balance-top"><span class="balance-label">Montant présenté (USD)</span><button class="eye" id="toggleBalance" aria-label="Masquer le solde"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="amount" id="balance">$ 1,240.50</div><div class="balance-foot">Valeur d’exemple pour l’interface</div></div>
 <div class="actions">
 <button class="action" data-go="send"><span class="action-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg></span><strong>Envoyer</strong></button>
