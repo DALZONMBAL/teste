@@ -113,6 +113,10 @@ declare
   aid text;
   v_name text;
 begin
+  -- Do not provision TESTE wallets for LOKA's independent Auth identities.
+  if coalesce(new.raw_app_meta_data->>'app','') = 'loka' then
+    return new;
+  end if;
   select * into s from public.teste_settings where id=true;
   aid := public.teste_generate_account_number();
   v_name := coalesce(
@@ -154,7 +158,7 @@ declare
   v_name text;
 begin
   select * into s from public.teste_settings where id=true;
-  for u in select id,email,raw_user_meta_data from auth.users loop
+  for u in select id,email,raw_user_meta_data from auth.users where coalesce(raw_app_meta_data->>'app','') <> 'loka' loop
     select account_id into aid from public.teste_profiles where user_id=u.id;
     if aid is null then
       aid := public.teste_generate_account_number();
