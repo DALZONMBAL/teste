@@ -155,6 +155,25 @@ body.dark .transactions{background:#14231b;border-color:#26372c}
 #cardOrderAdminList{margin-top:10px}
 </style>
 <style id="dalzon-launch-certification">.dalzon-launch-badge{display:inline-flex;align-items:center;gap:7px;width:max-content;max-width:100%;padding:7px 12px;border:1px solid rgba(25,145,255,.28);border-radius:999px;background:rgba(20,137,255,.09);color:#087fe8;font-size:11px;font-weight:800;letter-spacing:.25px;line-height:1;vertical-align:middle}.dalzon-launch-badge svg{width:17px;height:17px;flex:0 0 17px;fill:#168cff;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.dalzon-launch-badge svg path:last-child{fill:none}.project .dalzon-launch-badge{margin:0 0 12px}@media(prefers-reduced-motion:no-preference){.dalzon-launch-badge{box-shadow:0 0 0 3px rgba(22,140,255,.045)}}</style>
+<style id="teste-mobile-screen-layout-fix-v34">
+/* Corrige l'espace vide : les écrans secondaires sont placés après .app dans le HTML. */
+body:has(#home:not(.active)) .app{
+  min-height:0!important;
+  height:auto!important;
+}
+/* Réserve la place de la navigation fixe pour que le dernier contenu reste lisible. */
+.screen:not(#home){
+  min-height:0;
+  padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;
+}
+.bottom-nav{
+  padding-bottom:calc(12px + env(safe-area-inset-bottom));
+}
+@media(max-width:760px){
+  body:has(#home:not(.active)) .app{padding-bottom:0!important}
+  .screen:not(#home){padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+}
+</style>
 </head>
 <body>
 
