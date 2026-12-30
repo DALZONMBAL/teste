@@ -1,4 +1,4 @@
-const CACHE='teste-shell-v1-2-2';
+const CACHE='teste-shell-v1-2-3';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg','./app.js','./wallet.js'];
 
 self.addEventListener('install',event=>{
