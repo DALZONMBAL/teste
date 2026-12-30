@@ -42,7 +42,7 @@
         <div class="release-info" id="release-info">Connexion au serveur des versions officielles…</div>
         <div class="notes" id="notes"></div>
       </div>
-      <a class="btn" id="download" href="#" aria-disabled="true">APK Android indisponible pour le moment</a>
+      <a class="btn" id="download" href="#" download="TESTE-Android.apk" aria-disabled="true">APK Android indisponible pour le moment</a>
       <a class="secondary" href="https://github.com/DALZONMBAL/teste/releases" target="_blank" rel="noopener">Consulter l’historique des versions</a>
       <div class="hint" id="hint">La version web reste accessible immédiatement. Les mises à jour Android seront publiées sur cette page dès qu’une version officielle sera prête.</div>
       <a class="secondary" href="/">Ouvrir TESTE en version web</a>
@@ -70,6 +70,7 @@
         $('platform').textContent = 'Android · ' + release.tag_name;
         if(apk){
           $('download').href = apk.browser_download_url;
+          $('download').setAttribute('download', apk.name);
           $('download').removeAttribute('aria-disabled');
           $('download').textContent = 'Télécharger TESTE pour Android';
           $('hint').textContent = 'Après le téléchargement, ouvrez le fichier APK pour installer ou mettre à jour TESTE. Pour recevoir les prochaines versions, consultez régulièrement cette page.';
